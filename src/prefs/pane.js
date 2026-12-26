@@ -547,7 +547,7 @@ var Zotero_BYOK_TTS = {
 	async loadModels() {
 		this.statusL10n('byok-msg-loading-models');
 		try {
-			let models = await Zotero.BYOKTTS.fetchRemoteModels();
+			let models = await Zotero.BYOKTTS.fetchRemoteModels(this.profileCfg());
 			if (!models.length) {
 				this.resetModelList();
 				this.statusL10n('byok-msg-models-none', null, true);

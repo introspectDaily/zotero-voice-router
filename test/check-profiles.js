@@ -126,8 +126,20 @@ function basePrefs() {
 		let cfg = T.cfgFor({ id: 'x', profile: 'pa' });
 		check('the profile key wins', cfg.apiKey, 'ka');
 		check('the profile model wins', cfg.model, 'mimo-v2.5-tts-voiceclone');
-		check('an absent profile field falls back to the global', cfg.baseUrl, '');
+		check('an absent profile field stays empty (provider default applies)', cfg.baseUrl, '');
+		check('a profile never borrows the global key of another provider', cfg.apiKey !== 'global-key', true);
 		check('no profile means the globals', T.cfgFor(null).apiKey, 'global-key');
+	}
+
+	console.log('\nswitching every profile off leaves no voices behind');
+	{
+		let state = { prefs: basePrefs() };
+		state.prefs['extensions.zotero.byokTTS.profiles'] = JSON.stringify([
+			{ id: 'pa', name: 'A', enabled: false, provider: 'xiaomi', voices: [{ id: 'v1', label: 'V1' }] }
+		]);
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		check('no enabled profile means no voices, not the legacy list', T.getVoices(), []);
+		check('and the reader is not enabled', T.isEnabled(), false);
 	}
 
 	console.log('\nsynthesis follows the voice\'s own profile');
@@ -151,6 +163,20 @@ function basePrefs() {
 		await T.synthesize('hi', { id: '冰糖' }, 'zh');
 		check('a voice without a profile uses the global connection', state.last.url,
 			'https://global.example/v1/chat/completions');
+	}
+
+	console.log('\nLoad voices answers from the profile\'s own provider');
+	{
+		// the global provider is openai; the profile is cloudflare. Dispatching on the global
+		// provider sent the profile's key to the OpenAI branch, which is the reported bug
+		let state = { prefs: basePrefs(), last: null, sent: [] };
+		state.prefs['extensions.zotero.byokTTS.provider'] = 'openai';
+		state.request = async (method, url) => { state.sent.push(url); throw new Error('no network in tests'); };
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		let voices = await T.fetchRemoteVoices({ provider: 'cloudflare', apiKey: 'cf-key', cfAccountId: 'acct', baseUrl: '' });
+		check('the cloudflare catalogue is returned for a cloudflare profile',
+			voices.length > 0 && voices.every(v => v.id.startsWith('@cf/')), true);
+		check('no request left the process', state.sent, []);
 	}
 
 	console.log(failures ? `\n${failures} of ${checks} checks failed` : `\n${checks}/${checks} checks passed`);

@@ -194,9 +194,14 @@ Zotero.BYOKTTS = new function () {
 
 	/** Connection settings for a voice: the profile's own fields when it carries one, else globals. */
 	this.cfgFor = function (voice) {
-		let profile = voice && voice.profile ? this.getProfile(voice.profile) : null;
+		// A profile owns its connection outright. An empty field means "the provider's default"
+		// (the synthesizers fall back to their own endpoints), never a global value: a global
+		// key or endpoint belongs to whichever provider the globals describe, and sending it to
+		// another provider's host would leak that key.
+		let scoped = !!(voice && voice.profile);
+		let profile = scoped ? this.getProfile(voice.profile) : null;
 		let pick = (key) => {
-			if (profile && profile[key] !== undefined && profile[key] !== '') return profile[key];
+			if (scoped) return profile && profile[key] != null ? profile[key] : '';
 			return this.getPref(key);
 		};
 		return {
@@ -296,10 +301,12 @@ Zotero.BYOKTTS = new function () {
 	 * Profile voices carry `profile` so synthesis can resolve their connection.
 	 */
 	this.getVoices = function () {
-		let profiles = this.getProfiles().filter(p => p.enabled !== false);
-		if (profiles.length) {
+		let all = this.getProfiles();
+		// Decided by the existence of profiles, not by how many are enabled: switching every
+		// profile off must yield no voices, not resurrect the legacy global list
+		if (all.length) {
 			let out = [];
-			for (let p of profiles) {
+			for (let p of all.filter(p => p.enabled !== false)) {
 				for (let v of this._parseVoices(p.voices)) {
 					out.push(Object.assign({ profile: p.id }, v));
 				}
@@ -969,9 +976,13 @@ Zotero.BYOKTTS = new function () {
 	 * @return {Promise<Array>} voice entries ready to be written to the voices pref
 	 */
 	this.fetchRemoteVoices = async function (cfg) {
-		let provider = this.providerKind();
-		let key = (cfg && cfg.apiKey) || this.getPref('apiKey');
-		let baseOf = (def) => ((cfg && cfg.baseUrl) || this.getPref('baseUrl') || def);
+		// The provider that answers must be the one whose connection we use: with a profile
+		// passed in, its provider and fields decide everything; the globals only serve the
+		// legacy no-profile path
+		let g = (key) => (cfg ? (cfg[key] ?? '') : this.getPref(key));
+		let provider = cfg ? (cfg.provider === 'openrouter' ? 'openai' : cfg.provider) : this.providerKind();
+		let key = g('apiKey');
+		let baseOf = (def) => (g('baseUrl') || def);
 
 		if (provider === 'elevenlabs') {
 			let base = baseOf('https://api.elevenlabs.io/v1').replace(/\/+$/, '');
@@ -1034,7 +1045,7 @@ Zotero.BYOKTTS = new function () {
 					'GET', base + '/models?output_modalities=speech', headers, null, 'json'
 				);
 				let models = xhr.response?.data || [];
-				let wanted = this.getPref('model');
+				let wanted = g('model');
 				let match = models.find(m => m.id === wanted);
 				if (!match) {
 					throw new Error(
@@ -1111,10 +1122,11 @@ Zotero.BYOKTTS = new function () {
 	 *
 	 * @return {Promise<Array<{id: String, label: String}>>}
 	 */
-	this.fetchRemoteModels = async function () {
-		let provider = this.getPref('provider');
-		let key = this.getPref('apiKey');
-		let base = (this.getPref('baseUrl') || '').replace(/\/+$/, '');
+	this.fetchRemoteModels = async function (cfg) {
+		let g = (k) => (cfg ? (cfg[k] ?? '') : this.getPref(k));
+		let provider = cfg ? cfg.provider : this.getPref('provider');
+		let key = g('apiKey');
+		let base = String(g('baseUrl') || '').replace(/\/+$/, '');
 		let bearer = key ? { Authorization: 'Bearer ' + key } : {};
 
 		if (provider === 'openrouter' || /(^|\/\/|\.)openrouter\.ai/.test(base)) {

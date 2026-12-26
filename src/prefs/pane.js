@@ -207,10 +207,14 @@ var Zotero_BYOK_TTS = {
 		let bind = (id, key) => {
 			let elem = document.getElementById(id);
 			if (!elem) return;
-			elem.addEventListener('change', () => {
+			// XUL menulists report a selection as 'command', html inputs as 'change'; listen to
+			// both so a provider switch lands in the profile and the row label follows
+			let handler = () => {
 				this.setField(key, elem.value);
 				this.renderProfiles();
-			});
+			};
+			elem.addEventListener('change', handler);
+			elem.addEventListener('command', handler);
 		};
 		bind('byok-provider', 'provider');
 		bind('byok-baseurl', 'baseUrl');

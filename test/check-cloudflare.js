@@ -145,11 +145,9 @@ function basePrefs() {
 		state.request = async () => { throw new Error('the catalog needs no network'); };
 		let T = makeSandbox(state).Zotero.BYOKTTS;
 		let voices = await T.fetchRemoteVoices();
-		check('66 documented voices', voices.length, 66);
+		check('62 documented voices', voices.length, 62);
 		check('every id carries its model', voices.every(v => v.id.includes('|')), true);
-		check('meloTTS languages are the four that answer',
-			voices.filter(v => v.id.startsWith('@cf/myshell-ai')).map(v => v.id.split('|')[1]),
-			['en', 'zh', 'ja', 'ko']);
+		check('the retired MeloTTS is not offered', voices.every(v => !v.id.includes('melotts')), true);
 	}
 
 	console.log(failures ? `\n${failures} of ${checks} checks failed` : `\n${checks}/${checks} checks passed`);

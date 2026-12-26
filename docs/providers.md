@@ -149,8 +149,10 @@ Microsoft without authentication. It must be running whenever a voice behind it 
 | API token | a Workers AI token (the API key field) |
 | Voice IDs | whatever **Load voices** fetches, e.g. `@cf/deepgram/aura-2-en\|luna`, `@cf/myshell-ai/melotts\|zh` |
 
-The free plan carries 10,000 Neurons a day, reset daily: roughly nine hours of MeloTTS,
-7,000 characters of Aura-1 or 3,500 of Aura-2. A voice id carries its model before the `|`,
+The free plan carries 10,000 Neurons a day, reset daily: roughly 7,000 characters of
+Aura-1 or 3,500 of Aura-2. (MeloTTS — the Chinese/Japanese/Korean voice — was retired
+by Cloudflare and answers 410 Gone; the code path stays for a revival, but no voice
+lists it, so use MiMo, the Edge proxy or Kokoro for Chinese.) A voice id carries its model before the `|`,
 because the payload differs per family: Aura models take `{text, speaker}` and answer raw
 mp3 bytes; MeloTTS takes `{prompt, lang}` (en, zh, ja, ko) and answers JSON around base64
 WAV. Cloudflare answers 5xx intermittently, so a server error is retried once; a 4xx —

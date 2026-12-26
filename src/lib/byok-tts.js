@@ -34,10 +34,6 @@ Zotero.BYOKTTS = new function () {
 	// JSON around base64 WAV; the Aura models answer raw mp3 bytes. The free allowance is
 	// 10,000 Neurons a day, reset daily.
 	const CLOUDFLARE_VOICES = [
-		{ id: '@cf/myshell-ai/melotts|en', label: 'MeloTTS English', locales: ['en'] },
-		{ id: '@cf/myshell-ai/melotts|zh', label: 'MeloTTS Chinese', locales: ['zh'] },
-		{ id: '@cf/myshell-ai/melotts|ja', label: 'MeloTTS Japanese', locales: ['ja'] },
-		{ id: '@cf/myshell-ai/melotts|ko', label: 'MeloTTS Korean', locales: ['ko'] },
 		{ id: '@cf/deepgram/aura-2-en|amalthea', label: 'Aura-2 Amalthea (female)', locales: ['en'] },
 		{ id: '@cf/deepgram/aura-2-en|andromeda', label: 'Aura-2 Andromeda (female)', locales: ['en'] },
 		{ id: '@cf/deepgram/aura-2-en|apollo', label: 'Aura-2 Apollo (male)', locales: ['en'] },

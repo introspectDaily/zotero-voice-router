@@ -1135,6 +1135,9 @@ var Zotero_BYOK_TTS = {
 		}
 
 		this.updateVisibility();
+		// The defaults may have just landed in the selected profile; show them in the form too,
+		// or the controls keep rendering the previous provider's values
+		this.loadFormFromProfile();
 		this.status('');
 	},
 

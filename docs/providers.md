@@ -4,6 +4,19 @@ Setting up each supported text-to-speech service, choosing a model, and describi
 
 [← Read Aloud BYOK](../README.md)
 
+## Provider profiles
+
+Several connections can coexist. The settings pane opens with a **Provider profiles** list:
+one row per connection, each with an enable tick, a name, and a delete button; click a row to
+edit that profile in the form below it (provider, key, account, model, voice list). **Add
+profile** starts a new one. The reader's voice picker merges the voices of every **enabled**
+profile, so a document can be read with a MiMo voice one paragraph and a Cloudflare voice the
+next — switching is just picking another voice.
+
+An installation that configured a provider before profiles existed is migrated automatically on
+the first settings open: its settings become profile #1. The legacy global preference keys stay
+as the fallback while the profile list is empty.
+
 ## Provider setup
 
 ### OpenAI-compatible

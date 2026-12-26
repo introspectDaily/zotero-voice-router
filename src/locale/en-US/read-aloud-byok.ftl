@@ -5,6 +5,14 @@ byok-test-now =
 
 ## Provider
 
+byok-profiles-heading = Provider profiles
+byok-profiles-hint = Several connections side by side: tick the ones to use, click a row to edit it in the form below. The reader offers the voices of every enabled profile together.
+byok-profile-add =
+    .label = Add profile
+byok-profile-delete =
+    .label = Delete
+byok-profile-voices = { $n } voices
+
 byok-provider-heading = Provider
 byok-enabled =
     .label = Use my own text-to-speech provider in Read Aloud

@@ -48,6 +48,7 @@ jobs:
           node test/check-pane.js
           node test/check-docs.js
           node test/check-xiaomi.js
+          node test/check-profiles.js
           node test/check-cloudflare.js
           node test/check-workflows.js
 

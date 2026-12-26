@@ -27,6 +27,7 @@ jobs:
           node test/check-docs.js
           node test/check-workflows.js
           node test/check-xiaomi.js
+          node test/check-profiles.js
           node test/check-cloudflare.js
 
       # Also proves the package is well formed: build.ps1 fails on a backslash in a

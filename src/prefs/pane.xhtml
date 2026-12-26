@@ -16,6 +16,16 @@
 		<description id="byok-sticky-summary" class="byok-hint"/>
 	</hbox>
 
+	<groupbox class="main-section" id="byok-profiles-group">
+		<label><html:h2 data-l10n-id="byok-profiles-heading"/></label>
+		<description class="byok-hint" data-l10n-id="byok-profiles-hint"/>
+		<vbox id="byok-profile-rows"/>
+		<hbox>
+			<button id="byok-profile-add" data-l10n-id="byok-profile-add"
+				oncommand="Zotero.BYOKTTS.pane.addProfile()"/>
+		</hbox>
+	</groupbox>
+
 	<groupbox class="main-section">
 		<label><html:h2 data-l10n-id="byok-provider-heading"/></label>
 
@@ -28,8 +38,7 @@
 		<!-- One grid so every control starts on the same line, whatever its label's width -->
 		<html:div class="byok-fields">
 			<label data-l10n-id="byok-provider" control="byok-provider"/>
-			<menulist id="byok-provider" native="true"
-				preference="extensions.zotero.byokTTS.provider">
+			<menulist id="byok-provider" native="true">
 				<menupopup>
 					<menuitem value="openai" data-l10n-id="byok-provider-openai"/>
 					<menuitem value="openrouter" data-l10n-id="byok-provider-openrouter"/>
@@ -45,24 +54,20 @@
 
 			<label id="byok-baseurl-label" class="byok-row-baseurl"
 				data-l10n-id="byok-base-url" control="byok-baseurl"/>
-			<html:input id="byok-baseurl" type="text" class="byok-row-baseurl"
-				preference="extensions.zotero.byokTTS.baseUrl"/>
+			<html:input id="byok-baseurl" type="text" class="byok-row-baseurl"/>
 
 			<label data-l10n-id="byok-api-key" control="byok-apikey"/>
-			<html:input id="byok-apikey" type="password" class="byok-secret"
-				preference="extensions.zotero.byokTTS.apiKey"/>
+			<html:input id="byok-apikey" type="password" class="byok-secret"/>
 
 			<label data-l10n-id="byok-cf-account-id" class="byok-row-cfaccount" control="byok-cfaccount"/>
-			<html:input id="byok-cfaccount" type="text" class="byok-row-cfaccount"
-				preference="extensions.zotero.byokTTS.cfAccountId"/>
+			<html:input id="byok-cfaccount" type="text" class="byok-row-cfaccount"/>
 
 			<html:span/>
 			<description class="byok-hint" data-l10n-id="byok-api-key-hint"/>
 
 			<label class="byok-row-model" data-l10n-id="byok-model" control="byok-model"/>
 			<html:div class="byok-row-model byok-combo">
-				<menulist id="byok-model" editable="true" native="true"
-					preference="extensions.zotero.byokTTS.model">
+				<menulist id="byok-model" editable="true" native="true">
 					<menupopup id="byok-model-popup"/>
 				</menulist>
 				<button id="byok-load-models" data-l10n-id="byok-models-load"
@@ -176,8 +181,7 @@
 			<html:div class="byok-code">
 				<html:pre id="byok-voices-highlight" aria-hidden="true"/>
 				<html:textarea id="byok-voices" rows="10" spellcheck="false"
-					class="byok-mono"
-					preference="extensions.zotero.byokTTS.voices"/>
+					class="byok-mono"/>
 			</html:div>
 		</vbox>
 

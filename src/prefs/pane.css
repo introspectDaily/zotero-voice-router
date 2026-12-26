@@ -121,6 +121,28 @@
 	display: none;
 }
 
+/* Provider profile rows: tick to enable, click to select for editing below */
+.byok-profile-row {
+	align-items: center;
+	gap: 8px;
+	padding: 3px 6px;
+	border-radius: 4px;
+}
+
+.byok-profile-row.byok-selected {
+	background: rgba(127, 127, 127, 0.18);
+}
+
+.byok-profile-row textbox {
+	flex: 1;
+	min-width: 0;
+}
+
+.byok-profile-provider,
+.byok-profile-count {
+	min-width: 7em;
+}
+
 .byok-combo menulist {
 	flex: 1;
 	min-width: 0;

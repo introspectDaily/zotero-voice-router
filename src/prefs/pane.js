@@ -96,6 +96,7 @@ var Zotero_BYOK_TTS = {
 		this.renderCast();
 		this.renderSentiments();
 		this.buildEmotionPicker();
+		this.setupProfiles();
 		this.onProviderChange(true);
 		this.refreshLogPath();
 		this.refreshChannel();
@@ -115,6 +116,207 @@ var Zotero_BYOK_TTS = {
 
 	setPref(key, value) {
 		Zotero.Prefs.set(this.PREF + key, value, true);
+	},
+
+	/* ------------------------------------------------------------ profiles */
+
+	/** Static provider -> l10n id map; the checker refuses dynamically concatenated ids. */
+	PROVIDER_L10N: {
+		openai: 'byok-provider-openai',
+		openrouter: 'byok-provider-openrouter',
+		elevenlabs: 'byok-provider-elevenlabs',
+		speechify: 'byok-provider-speechify',
+		azure: 'byok-provider-azure',
+		google: 'byok-provider-google',
+		xiaomi: 'byok-provider-xiaomi',
+		cloudflare: 'byok-provider-cloudflare',
+		custom: 'byok-provider-custom'
+	},
+
+	/** The profile the form below edits, or null while the legacy globals are in use. */
+	profile() {
+		return Zotero.BYOKTTS.getProfiles().find(p => p.id === this.selectedProfile) || null;
+	},
+
+	profileCfg() {
+		let p = this.profile();
+		if (!p) return null;
+		return {
+			provider: p.provider,
+			baseUrl: p.baseUrl,
+			apiKey: p.apiKey,
+			model: p.model,
+			cfAccountId: p.cfAccountId
+		};
+	},
+
+	saveProfile(p) {
+		let list = Zotero.BYOKTTS.getProfiles();
+		let i = list.findIndex(x => x.id === p.id);
+		if (i >= 0) list[i] = p;
+		Zotero.BYOKTTS.saveProfiles(list);
+	},
+
+	/** Write a connection field to the selected profile, or to the globals when none is. */
+	setField(key, value) {
+		let p = this.profile();
+		if (p) {
+			p[key] = value;
+			this.saveProfile(p);
+		}
+		else {
+			this.setPref(key, value);
+		}
+	},
+
+	setupProfiles() {
+		let profiles = Zotero.BYOKTTS.getProfiles();
+		if (!profiles.length && !this.getPref('profilesMigrated')) {
+			profiles = Zotero.BYOKTTS.migrateToProfiles();
+			this.setPref('profilesMigrated', true);
+		}
+		this.selectedProfile = profiles.length ? profiles[0].id : null;
+		this.bindProfileFields();
+		this.bindVoicesTextarea();
+		this.renderProfiles();
+		this.loadFormFromProfile();
+	},
+
+	/** The form edits the selected profile; push its values into the now-unbound controls. */
+	loadFormFromProfile() {
+		let p = this.profile();
+		let val = (key, def) => {
+			let v = p ? p[key] : this.getPref(key);
+			return v === undefined || v === null ? def : v;
+		};
+		let set = (id, value) => {
+			let elem = document.getElementById(id);
+			if (elem) elem.value = value;
+		};
+		set('byok-provider', val('provider', 'openai'));
+		set('byok-baseurl', val('baseUrl', ''));
+		set('byok-apikey', val('apiKey', ''));
+		set('byok-cfaccount', val('cfAccountId', ''));
+		set('byok-model', val('model', ''));
+		let ta = document.getElementById('byok-voices');
+		if (ta) ta.value = JSON.stringify(this.readVoices() || [], null, 2);
+	},
+
+	/** The connection controls no longer carry `preference=`; they follow the selected profile. */
+	bindProfileFields() {
+		let bind = (id, key) => {
+			let elem = document.getElementById(id);
+			if (!elem) return;
+			elem.addEventListener('change', () => {
+				this.setField(key, elem.value);
+				this.renderProfiles();
+			});
+		};
+		bind('byok-provider', 'provider');
+		bind('byok-baseurl', 'baseUrl');
+		bind('byok-apikey', 'apiKey');
+		bind('byok-cfaccount', 'cfAccountId');
+		bind('byok-model', 'model');
+	},
+
+	/** The JSON voice editor writes the selected profile's list, not the global pref. */
+	bindVoicesTextarea() {
+		let ta = document.getElementById('byok-voices');
+		if (!ta) return;
+		ta.addEventListener('input', () => {
+			this.renderHighlight();
+			let p = this.profile();
+			if (p) {
+				try {
+					p.voices = JSON.parse(ta.value || '[]');
+					this.saveProfile(p);
+				}
+				catch (e) { /* invalid JSON stays in the box; the list view reports it */ }
+			}
+			else {
+				this.setPref('voices', ta.value);
+			}
+		});
+	},
+
+	renderProfiles() {
+		let box = document.getElementById('byok-profile-rows');
+		if (!box) return;
+		box.replaceChildren();
+		for (let p of Zotero.BYOKTTS.getProfiles()) {
+			let row = document.createXULElement('hbox');
+			row.className = 'byok-profile-row' + (p.id === this.selectedProfile ? ' byok-selected' : '');
+			let cb = document.createXULElement('checkbox');
+			cb.checked = p.enabled !== false;
+			cb.addEventListener('command', (ev) => {
+				ev.stopPropagation();
+				p.enabled = cb.checked;
+				this.saveProfile(p);
+			});
+			let name = document.createXULElement('textbox');
+			name.className = 'byok-profile-name';
+			name.value = p.name || p.id;
+			name.addEventListener('change', () => {
+				p.name = name.value;
+				this.saveProfile(p);
+			});
+			let prov = document.createXULElement('label');
+			prov.className = 'byok-profile-provider';
+			prov.textContent = this.PROVIDER_L10N[p.provider]
+				? p.provider : p.provider || 'openai';
+			document.l10n.setAttributes(prov, this.PROVIDER_L10N[p.provider] || 'byok-provider-openai');
+			let count = document.createXULElement('label');
+			count.className = 'byok-profile-count';
+			try {
+				document.l10n.setAttributes(count, 'byok-profile-voices', { n: (p.voices || []).length });
+			}
+			catch (e) {
+				count.textContent = String((p.voices || []).length);
+			}
+			let del = document.createXULElement('button');
+			document.l10n.setAttributes(del, 'byok-profile-delete');
+			del.addEventListener('command', (ev) => {
+				ev.stopPropagation();
+				let list = Zotero.BYOKTTS.getProfiles().filter(x => x.id !== p.id);
+				Zotero.BYOKTTS.saveProfiles(list);
+				if (this.selectedProfile === p.id) {
+					this.selectedProfile = list.length ? list[0].id : null;
+				}
+				this.renderProfiles();
+				this.loadFormFromProfile();
+				this.updateVoicesView();
+			});
+			row.addEventListener('click', () => {
+				if (this.selectedProfile === p.id) return;
+				this.selectedProfile = p.id;
+				this.renderProfiles();
+				this.loadFormFromProfile();
+				this.updateVoicesView();
+			});
+			row.append(cb, name, prov, count, del);
+			box.append(row);
+		}
+	},
+
+	addProfile() {
+		let list = Zotero.BYOKTTS.getProfiles();
+		let p = {
+			id: 'p' + Date.now().toString(36),
+			name: 'Profile ' + (list.length + 1),
+			enabled: true,
+			provider: 'openai',
+			baseUrl: '',
+			apiKey: '',
+			model: '',
+			cfAccountId: '',
+			voices: []
+		};
+		list.push(p);
+		Zotero.BYOKTTS.saveProfiles(list);
+		this.selectedProfile = p.id;
+		this.renderProfiles();
+		this.loadFormFromProfile();
+		this.updateVoicesView();
 	},
 
 	// Messages land in a readonly textarea rather than a <description> so they can be selected
@@ -652,8 +854,11 @@ var Zotero_BYOK_TTS = {
 	/* ------------------------------------------------------------- voices */
 
 	readVoices() {
+		let p = this.profile();
+		let raw = p ? p.voices : this.getPref('voices');
+		if (Array.isArray(raw)) return raw;
 		try {
-			let parsed = JSON.parse(this.getPref('voices') || '[]');
+			let parsed = JSON.parse(raw || '[]');
 			return Array.isArray(parsed) ? parsed : [];
 		}
 		catch (e) {
@@ -662,7 +867,14 @@ var Zotero_BYOK_TTS = {
 	},
 
 	writeVoices(voices) {
-		this.setPref('voices', JSON.stringify(voices, null, 2));
+		let p = this.profile();
+		if (p) {
+			p.voices = voices;
+			this.saveProfile(p);
+		}
+		else {
+			this.setPref('voices', JSON.stringify(voices, null, 2));
+		}
 		this.renderVoiceRows();
 		this.renderHighlight();
 		// The speaker rows and the rotation both pick their voices from this list
@@ -905,19 +1117,20 @@ var Zotero_BYOK_TTS = {
 		let defaults = this.DEFAULTS[provider] || this.DEFAULTS.openai;
 
 		if (!initialLoad) {
+			let p = this.profile();
 			for (let field of ['baseUrl', 'model']) {
-				let current = String(this.getPref(field) ?? '');
+				let current = String((p ? p[field] : this.getPref(field)) ?? '');
 				let isOtherDefault = Object.values(this.DEFAULTS).some(d => d[field] && d[field] === current);
 				if (!current || isOtherDefault) {
-					this.setPref(field, defaults[field]);
+					this.setField(field, defaults[field]);
 				}
 			}
-			let voices = String(this.getPref('voices') ?? '').trim();
+			let voices = this.readVoices() || [];
 			let isOtherVoiceDefault = Object.values(this.DEFAULTS).some(
-				d => d.voices.length && JSON.stringify(d.voices) === voices
+				d => d.voices.length && JSON.stringify(d.voices) === JSON.stringify(voices)
 			);
-			if ((!voices || voices === '[]' || isOtherVoiceDefault) && defaults.voices.length) {
-				this.setPref('voices', JSON.stringify(defaults.voices, null, 2));
+			if ((!voices.length || isOtherVoiceDefault) && defaults.voices.length) {
+				this.writeVoices(defaults.voices);
 			}
 		}
 
@@ -969,7 +1182,7 @@ var Zotero_BYOK_TTS = {
 	async loadVoices() {
 		this.statusL10n('byok-msg-loading-voices');
 		try {
-			let voices = await Zotero.BYOKTTS.fetchRemoteVoices();
+			let voices = await Zotero.BYOKTTS.fetchRemoteVoices(this.profileCfg());
 			if (!voices.length) {
 				this.statusL10n('byok-msg-voices-none', null, true);
 				return;

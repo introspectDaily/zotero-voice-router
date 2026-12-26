@@ -5,6 +5,14 @@ byok-test-now =
 
 ## Anbieter
 
+byok-profiles-heading = Anbieter-Profile
+byok-profiles-hint = Mehrere Verbindungen nebeneinander: ankreuzen, was genutzt wird; eine Zeile anklicken, um sie im Formular unten zu bearbeiten. Der Reader bietet die Stimmen aller aktiven Profile zusammen an.
+byok-profile-add =
+    .label = Profil hinzufügen
+byok-profile-delete =
+    .label = Löschen
+byok-profile-voices = { $n } Stimmen
+
 byok-provider-heading = Anbieter
 byok-enabled =
     .label = Eigenen Sprachausgabe-Anbieter für Vorlesen verwenden

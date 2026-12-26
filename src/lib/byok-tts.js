@@ -159,6 +159,77 @@ Zotero.BYOKTTS = new function () {
 		return Zotero.Prefs.set(PREF + key, value, true);
 	};
 
+	/* ------------------------------------------------------------ profiles */
+
+	/**
+	 * Provider profiles: several connections side by side, each with its own enable switch and
+	 * voice list. While the list is non-empty it is the only source of voices; the legacy global
+	 * fields stay untouched as the fallback for installs that never created a profile.
+	 */
+	this.getProfiles = function () {
+		let raw = this.getPref('profiles');
+		if (!raw) return [];
+		let parsed = raw;
+		if (typeof parsed === 'string') {
+			try {
+				parsed = JSON.parse(parsed);
+			}
+			catch (e) {
+				Zotero.logError(new Error('BYOK TTS: profiles are not valid JSON: ' + e.message));
+				return [];
+			}
+		}
+		if (!Array.isArray(parsed)) return [];
+		// kept as-is: a profile carries connection fields and a voice list, not a voice's shape
+		return parsed.filter(p => p && typeof p.id === 'string' && p.id.length);
+	};
+
+	this.saveProfiles = function (profiles) {
+		this.setPref('profiles', JSON.stringify(profiles, null, 2));
+	};
+
+	this.getProfile = function (id) {
+		return this.getProfiles().find(p => p.id === id) || null;
+	};
+
+	/** Connection settings for a voice: the profile's own fields when it carries one, else globals. */
+	this.cfgFor = function (voice) {
+		let profile = voice && voice.profile ? this.getProfile(voice.profile) : null;
+		let pick = (key) => {
+			if (profile && profile[key] !== undefined && profile[key] !== '') return profile[key];
+			return this.getPref(key);
+		};
+		return {
+			provider: pick('provider'),
+			baseUrl: pick('baseUrl'),
+			apiKey: pick('apiKey'),
+			model: pick('model'),
+			cfAccountId: pick('cfAccountId')
+		};
+	};
+
+	/**
+	 * First run of the profiles UI: lift whatever the global form holds into profile #1 so
+	 * nothing configured is lost. The globals stay as the fallback.
+	 */
+	this.migrateToProfiles = function (name) {
+		let profiles = this.getProfiles();
+		if (profiles.length) return profiles;
+		profiles = [{
+			id: 'p' + Date.now().toString(36),
+			name: name || this.getPref('provider') || 'Default',
+			enabled: true,
+			provider: this.getPref('provider'),
+			baseUrl: this.getPref('baseUrl'),
+			apiKey: this.getPref('apiKey'),
+			model: this.getPref('model'),
+			cfAccountId: this.getPref('cfAccountId'),
+			voices: this._parseVoices(this.getPref('voices'))
+		}];
+		this.saveProfiles(profiles);
+		return profiles;
+	};
+
 	/**
 	 * Which of the three reading modes is in force for the document being read. They are
 	 * mutually exclusive by construction rather than by three toggles agreeing to be exclusive:
@@ -198,16 +269,17 @@ Zotero.BYOKTTS = new function () {
 	/**
 	 * @return {Array<{id: String, label: String, locales: String[]}>}
 	 */
-	this.getVoices = function () {
-		let raw = this.getPref('voices');
+	this._parseVoices = function (raw) {
 		if (!raw) return [];
-		let parsed;
-		try {
-			parsed = JSON.parse(raw);
-		}
-		catch (e) {
-			Zotero.logError(new Error('BYOK TTS: voice list is not valid JSON: ' + e.message));
-			return [];
+		let parsed = raw;
+		if (typeof parsed === 'string') {
+			try {
+				parsed = JSON.parse(parsed);
+			}
+			catch (e) {
+				Zotero.logError(new Error('BYOK TTS: voice list is not valid JSON: ' + e.message));
+				return [];
+			}
 		}
 		if (!Array.isArray(parsed)) return [];
 		return parsed
@@ -219,9 +291,37 @@ Zotero.BYOKTTS = new function () {
 			}));
 	};
 
+	/**
+	 * Voices of every enabled profile while any profile exists, else the legacy global list.
+	 * Profile voices carry `profile` so synthesis can resolve their connection.
+	 */
+	this.getVoices = function () {
+		let profiles = this.getProfiles().filter(p => p.enabled !== false);
+		if (profiles.length) {
+			let out = [];
+			for (let p of profiles) {
+				for (let v of this._parseVoices(p.voices)) {
+					out.push(Object.assign({ profile: p.id }, v));
+				}
+			}
+			return out;
+		}
+		return this._parseVoices(this.getPref('voices'));
+	};
+
+	this.voiceCatalogID = function (voice) {
+		return PREFIX + (voice.profile ? voice.profile + ':' : '') + voice.id;
+	};
+
 	this.getVoiceByID = function (id) {
 		let bare = id.startsWith(PREFIX) ? id.slice(PREFIX.length) : id;
-		return this.getVoices().find(v => v.id === bare) || null;
+		let profile = null;
+		let colon = bare.indexOf(':');
+		if (colon > 0) {
+			profile = bare.slice(0, colon);
+			bare = bare.slice(colon + 1);
+		}
+		return this.getVoices().find(v => v.id === bare && (v.profile || null) === profile) || null;
 	};
 
 	/* ------------------------------------------------------- voice catalog */
@@ -242,7 +342,7 @@ Zotero.BYOKTTS = new function () {
 		let voiceMap = {};
 		let locales = {};
 		for (let voice of voices) {
-			let id = PREFIX + voice.id;
+			let id = this.voiceCatalogID(voice);
 			voiceMap[id] = { label: voice.label };
 			for (let locale of voice.locales) {
 				if (!locales[locale]) locales[locale] = { default: [], other: [] };
@@ -276,7 +376,7 @@ Zotero.BYOKTTS = new function () {
 		if (!existing || typeof existing !== 'object') return;
 
 		let tier = this.getPref('tier') || 'premium';
-		let ids = this.getVoices().map(v => PREFIX + v.id);
+		let ids = this.getVoices().map(v => this.voiceCatalogID(v));
 		let modified = false;
 
 		for (let langConfig of Object.values(existing)) {
@@ -351,7 +451,7 @@ Zotero.BYOKTTS = new function () {
 
 		let started = Date.now();
 		try {
-			let blob = await this.synthesize(text, voice, locale);
+			let blob = await this.synthesize(text, voice, locale, this.cfgFor(voice));
 			if (!blob || !blob.size) throw new Error('Provider returned empty audio');
 			this.Log?.write('request', {
 				provider: this.getPref('provider'),
@@ -505,37 +605,39 @@ Zotero.BYOKTTS = new function () {
 		return provider === 'openrouter' ? 'openai' : provider;
 	};
 
-	this.synthesize = async function (text, voice, locale) {
+	this.synthesize = async function (text, voice, locale, cfg) {
+		cfg = cfg || this.cfgFor(voice);
 		text = this._applyStyle(text);
-		switch (this.providerKind()) {
+		let kind = cfg.provider === 'openrouter' ? 'openai' : cfg.provider;
+		switch (kind) {
 			case 'elevenlabs':
-				return this._elevenLabs(text, voice);
+				return this._elevenLabs(text, voice, cfg);
 			case 'speechify':
-				return this._speechify(text, voice, locale);
+				return this._speechify(text, voice, locale, cfg);
 			case 'azure':
-				return this._azure(text, voice, locale);
+				return this._azure(text, voice, locale, cfg);
 			case 'google':
-				return this._google(text, voice);
+				return this._google(text, voice, cfg);
 			case 'xiaomi':
-				return this._xiaomi(text, voice);
+				return this._xiaomi(text, voice, cfg);
 			case 'cloudflare':
-				return this._cloudflare(text, voice);
+				return this._cloudflare(text, voice, cfg);
 			case 'custom':
 				return this._custom(text, voice, locale);
 			case 'openai':
 			default:
-				return this._openAI(text, voice);
+				return this._openAI(text, voice, cfg);
 		}
 	};
 
 	// OpenAI-compatible: OpenAI, Groq, DeepInfra, Kokoro-FastAPI, Speaches,
 	// openedai-speech, LM Studio, and most self-hosted servers.
-	this._openAI = async function (text, voice) {
-		let base = (this.getPref('baseUrl') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+	this._openAI = async function (text, voice, cfg) {
+		let base = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
 		let format = this.getPref('format') || 'mp3';
 		// Speed is applied by the reader during playback, so always request 1x.
 		let body = {
-			model: this.getPref('model') || 'gpt-4o-mini-tts',
+			model: cfg.model || 'gpt-4o-mini-tts',
 			input: text,
 			voice: voice.id,
 			response_format: format
@@ -562,16 +664,16 @@ Zotero.BYOKTTS = new function () {
 		return audio;
 	};
 
-	this._elevenLabs = async function (text, voice) {
-		let base = (this.getPref('baseUrl') || 'https://api.elevenlabs.io/v1').replace(/\/+$/, '');
+	this._elevenLabs = async function (text, voice, cfg) {
+		let base = (cfg.baseUrl || 'https://api.elevenlabs.io/v1').replace(/\/+$/, '');
 		let url = base + '/text-to-speech/' + encodeURIComponent(voice.id) + '?output_format=mp3_44100_128';
 		let headers = {
 			'Content-Type': 'application/json',
-			'xi-api-key': this.getPref('apiKey') || ''
+			'xi-api-key': cfg.apiKey || ''
 		};
 		let body = JSON.stringify(this._withExtraBody({
 			text,
-			model_id: this.getPref('model') || 'eleven_turbo_v2_5'
+			model_id: cfg.model || 'eleven_turbo_v2_5'
 		}));
 		return this._requestBlob('POST', url, headers, body);
 	};
@@ -579,18 +681,18 @@ Zotero.BYOKTTS = new function () {
 	// Speechify returns base64 audio inside JSON on /audio/speech. Its /audio/stream sibling
 	// hands back raw bytes, but only documents the output_format enum, so this takes the
 	// endpoint whose plain audio_format values are pinned down.
-	this._speechify = async function (text, voice, locale) {
-		let base = (this.getPref('baseUrl') || 'https://api.speechify.ai/v1').replace(/\/+$/, '');
+	this._speechify = async function (text, voice, locale, cfg) {
+		let base = (cfg.baseUrl || 'https://api.speechify.ai/v1').replace(/\/+$/, '');
 		let headers = {
 			'Content-Type': 'application/json',
-			Authorization: 'Bearer ' + (this.getPref('apiKey') || '')
+			Authorization: 'Bearer ' + (cfg.apiKey || '')
 		};
 		let body = {
 			input: text,
 			voice_id: voice.id,
 			audio_format: 'mp3'
 		};
-		let model = this.getPref('model');
+		let model = cfg.model;
 		if (model) body.model = model;
 		if (locale) body.language = locale;
 
@@ -602,15 +704,15 @@ Zotero.BYOKTTS = new function () {
 		return this._blob([this._base64ToBytes(data)], 'audio/mpeg');
 	};
 
-	this._azure = async function (text, voice, locale) {
-		let base = (this.getPref('baseUrl') || '').trim().replace(/\/+$/, '');
+	this._azure = async function (text, voice, locale, cfg) {
+		let base = (cfg.baseUrl || '').trim().replace(/\/+$/, '');
 		let url = /^https?:\/\//i.test(base)
 			? base
 			: `https://${base || 'westeurope'}.tts.speech.microsoft.com/cognitiveservices/v1`;
 		let headers = {
 			'Content-Type': 'application/ssml+xml',
 			'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
-			'Ocp-Apim-Subscription-Key': this.getPref('apiKey') || ''
+			'Ocp-Apim-Subscription-Key': cfg.apiKey || ''
 		};
 		let ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="'
 			+ this._xml(locale) + '"><voice name="' + this._xml(voice.id) + '">'
@@ -620,14 +722,14 @@ Zotero.BYOKTTS = new function () {
 
 	// Gemini TTS returns base64 raw PCM (24 kHz, mono, 16-bit), which needs a WAV header
 	// before AudioContext.decodeAudioData() will touch it.
-	this._google = async function (text, voice) {
-		let base = (this.getPref('baseUrl') || 'https://generativelanguage.googleapis.com/v1beta')
+	this._google = async function (text, voice, cfg) {
+		let base = (cfg.baseUrl || 'https://generativelanguage.googleapis.com/v1beta')
 			.replace(/\/+$/, '');
-		let model = this.getPref('model') || 'gemini-2.5-flash-preview-tts';
+		let model = cfg.model || 'gemini-2.5-flash-preview-tts';
 		let url = base + '/models/' + encodeURIComponent(model) + ':generateContent';
 		let headers = {
 			'Content-Type': 'application/json',
-			'x-goog-api-key': this.getPref('apiKey') || ''
+			'x-goog-api-key': cfg.apiKey || ''
 		};
 		let body = JSON.stringify({
 			contents: [{ parts: [{ text }] }],
@@ -647,14 +749,14 @@ Zotero.BYOKTTS = new function () {
 	// Xiaomi MiMo TTS has no /audio/speech route (404 at the gateway): the text goes as an
 	// assistant message, and the mp3 comes back as base64 in choices[0].message.audio.data —
 	// the shape OpenAI gave its audio chat models.
-	this._xiaomi = async function (text, voice) {
-		let base = (this.getPref('baseUrl') || 'https://api.xiaomimimo.com/v1').replace(/\/+$/, '');
+	this._xiaomi = async function (text, voice, cfg) {
+		let base = (cfg.baseUrl || 'https://api.xiaomimimo.com/v1').replace(/\/+$/, '');
 		let headers = {
 			'Content-Type': 'application/json',
-			Authorization: 'Bearer ' + (this.getPref('apiKey') || '')
+			Authorization: 'Bearer ' + (cfg.apiKey || '')
 		};
 		let body = this._withExtraBody({
-			model: this.getPref('model') || 'mimo-v2.5-tts',
+			model: cfg.model || 'mimo-v2.5-tts',
 			messages: [{ role: 'assistant', content: text }],
 			audio: { format: 'mp3', voice: voice.id }
 		});
@@ -675,19 +777,19 @@ Zotero.BYOKTTS = new function () {
 		});
 	};
 
-	this._cloudflare = async function (text, voice) {
+	this._cloudflare = async function (text, voice, cfg) {
 		let id = String(voice.id);
 		let sep = id.indexOf('|');
 		if (sep < 0) throw new Error('Not a Cloudflare voice id: ' + id);
 		let model = id.slice(0, sep);
 		let speaker = id.slice(sep + 1);
-		let account = (this.getPref('cfAccountId') || '').trim();
+		let account = (cfg.cfAccountId || '').trim();
 		if (!account) throw new Error('Cloudflare account ID is not configured');
 		let url = 'https://api.cloudflare.com/client/v4/accounts/'
 			+ encodeURIComponent(account) + '/ai/run/' + model;
 		let headers = {
 			'Content-Type': 'application/json',
-			Authorization: 'Bearer ' + (this.getPref('apiKey') || '')
+			Authorization: 'Bearer ' + (cfg.apiKey || '')
 		};
 		let melotts = model === '@cf/myshell-ai/melotts';
 		let body = JSON.stringify(melotts ? { prompt: text, lang: speaker } : { text, speaker });
@@ -866,12 +968,13 @@ Zotero.BYOKTTS = new function () {
 	 * Ask the configured provider what voices it offers. Used by the "Load voices" button.
 	 * @return {Promise<Array>} voice entries ready to be written to the voices pref
 	 */
-	this.fetchRemoteVoices = async function () {
+	this.fetchRemoteVoices = async function (cfg) {
 		let provider = this.providerKind();
-		let key = this.getPref('apiKey');
+		let key = (cfg && cfg.apiKey) || this.getPref('apiKey');
+		let baseOf = (def) => ((cfg && cfg.baseUrl) || this.getPref('baseUrl') || def);
 
 		if (provider === 'elevenlabs') {
-			let base = (this.getPref('baseUrl') || 'https://api.elevenlabs.io/v1').replace(/\/+$/, '');
+			let base = baseOf('https://api.elevenlabs.io/v1').replace(/\/+$/, '');
 			let xhr = await this._request('GET', base + '/voices', { 'xi-api-key': key || '' }, null, 'json');
 			return (xhr.response?.voices || []).map(v => ({
 				id: v.voice_id,
@@ -881,7 +984,7 @@ Zotero.BYOKTTS = new function () {
 		}
 
 		if (provider === 'speechify') {
-			let base = (this.getPref('baseUrl') || 'https://api.speechify.ai/v1').replace(/\/+$/, '');
+			let base = baseOf('https://api.speechify.ai/v1').replace(/\/+$/, '');
 			let headers = { Authorization: 'Bearer ' + (key || '') };
 			let voices = [];
 			let seen = new Set();
@@ -921,7 +1024,7 @@ Zotero.BYOKTTS = new function () {
 		}
 
 		if (provider === 'openai') {
-			let base = (this.getPref('baseUrl') || '').replace(/\/+$/, '');
+			let base = baseOf('').replace(/\/+$/, '');
 			let headers = key ? { Authorization: 'Bearer ' + key } : {};
 
 			// OpenRouter keeps speech models out of its default /models listing and publishes

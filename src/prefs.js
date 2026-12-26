@@ -14,6 +14,8 @@ pref("extensions.zotero.byokTTS.hideZoteroVoices", false);
 pref("extensions.zotero.byokTTS.stylePrompt", "");
 pref("extensions.zotero.byokTTS.styleMode", "prepend");
 pref("extensions.zotero.byokTTS.extraBody", "");
+pref("extensions.zotero.byokTTS.profiles", "[]");
+pref("extensions.zotero.byokTTS.profilesMigrated", false);
 pref("extensions.zotero.byokTTS.voices", "[{\"id\":\"alloy\",\"label\":\"Alloy\",\"locales\":[\"en\",\"de\"]},{\"id\":\"nova\",\"label\":\"Nova\",\"locales\":[\"en\",\"de\"]},{\"id\":\"onyx\",\"label\":\"Onyx\",\"locales\":[\"en\",\"de\"]}]");
 
 // Skip rules, all off so nothing is silently dropped until asked for

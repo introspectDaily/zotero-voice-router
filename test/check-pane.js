@@ -83,6 +83,9 @@ function loadPane({ prefs, controls }) {
 				version: '1.9.0',
 				Log: { path: 'x' },
 				getVoices: () => [{ id: 'Kore', label: 'Kore', locales: ['en'] }],
+				getProfiles: () => [],
+				saveProfiles: () => {},
+				migrateToProfiles: () => [],
 				EMOTIONS: [
 					['byok-emotion-group-amusement', ['laughing', 'silly', 'hysterical']],
 					['byok-emotion-group-joy', ['joyful', 'delighted', 'thrilled', 'ecstatic']],

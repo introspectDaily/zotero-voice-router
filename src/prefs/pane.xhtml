@@ -23,7 +23,6 @@
 			preference="extensions.zotero.byokTTS.enabled"/>
 		<description class="byok-hint" data-l10n-id="byok-enabled-hint"/>
 		<vbox id="byok-profile-rows"/>
-		<vbox id="byok-profile-detail-slot"/>
 		<hbox>
 			<button id="byok-profile-add" data-l10n-id="byok-profile-add"
 				oncommand="Zotero.BYOKTTS.pane.addProfile()"/>
@@ -37,6 +36,9 @@
 		<vbox id="byok-connection-fields">
 			<description id="byok-profile-editing" class="byok-hint" hidden="true"/>
 			<html:div class="byok-fields">
+			<label class="byok-row-profilename" data-l10n-id="byok-profile-name" control="byok-profile-name"/>
+			<html:input id="byok-profile-name" type="text" class="byok-row-profilename"/>
+
 			<label data-l10n-id="byok-provider" control="byok-provider"/>
 			<menulist id="byok-provider" native="true">
 				<menupopup>
@@ -75,8 +77,7 @@
 			</html:div>
 
 			<label class="byok-row-format" data-l10n-id="byok-audio-format" control="byok-format"/>
-			<menulist id="byok-format" native="true" class="byok-row-format"
-				preference="extensions.zotero.byokTTS.format">
+			<menulist id="byok-format" native="true" class="byok-row-format">
 				<menupopup>
 					<menuitem value="mp3" label="mp3"/>
 					<menuitem value="opus" label="opus"/>
@@ -88,8 +89,7 @@
 			</menulist>
 
 			<label class="byok-row-pcm" data-l10n-id="byok-pcm-rate" control="byok-pcm-rate"/>
-			<html:input id="byok-pcm-rate" type="text" size="8" class="byok-row-pcm"
-				preference="extensions.zotero.byokTTS.pcmSampleRate"/>
+			<html:input id="byok-pcm-rate" type="text" size="8" class="byok-row-pcm"/>
 		</html:div>
 			<description id="byok-pcm-hint" class="byok-hint" data-l10n-id="byok-pcm-hint"/>
 		</vbox>
@@ -101,8 +101,7 @@
 
 		<hbox align="center">
 			<label data-l10n-id="byok-custom-method" control="byok-custom-method"/>
-			<menulist id="byok-custom-method" native="true"
-				preference="extensions.zotero.byokTTS.custom.method">
+			<menulist id="byok-custom-method" native="true">
 				<menupopup>
 					<menuitem value="POST" label="POST"/>
 					<menuitem value="GET" label="GET"/>
@@ -112,39 +111,33 @@
 
 		<vbox>
 			<label data-l10n-id="byok-custom-url" control="byok-custom-url"/>
-			<html:input id="byok-custom-url" type="text" class="byok-wide"
-				preference="extensions.zotero.byokTTS.custom.url"/>
+			<html:input id="byok-custom-url" type="text" class="byok-wide"/>
 		</vbox>
 
 		<vbox>
 			<label data-l10n-id="byok-custom-headers" control="byok-custom-headers"/>
-			<html:textarea id="byok-custom-headers" rows="3" class="byok-wide byok-mono"
-				preference="extensions.zotero.byokTTS.custom.headers"/>
+			<html:textarea id="byok-custom-headers" rows="3" class="byok-wide byok-mono"/>
 		</vbox>
 
 		<vbox>
 			<label data-l10n-id="byok-custom-body" control="byok-custom-body"/>
-			<html:textarea id="byok-custom-body" rows="4" class="byok-wide byok-mono"
-				preference="extensions.zotero.byokTTS.custom.body"/>
+			<html:textarea id="byok-custom-body" rows="4" class="byok-wide byok-mono"/>
 		</vbox>
 
 		<hbox align="center">
 			<label data-l10n-id="byok-custom-audio-path" control="byok-custom-audiopath"/>
-			<html:input id="byok-custom-audiopath" type="text" class="byok-wide"
-				preference="extensions.zotero.byokTTS.custom.audioPath"/>
+			<html:input id="byok-custom-audiopath" type="text" class="byok-wide"/>
 		</hbox>
 		<description class="byok-hint" data-l10n-id="byok-custom-audio-path-hint"/>
 
 		<hbox align="center">
 			<label data-l10n-id="byok-custom-mime" control="byok-custom-mime"/>
-			<html:input id="byok-custom-mime" type="text"
-				preference="extensions.zotero.byokTTS.custom.mimeType"/>
+			<html:input id="byok-custom-mime" type="text"/>
 		</hbox>
 
 		<hbox align="center">
 			<label data-l10n-id="byok-custom-pcm" control="byok-custom-pcm"/>
-			<html:input id="byok-custom-pcm" type="text" size="8"
-				preference="extensions.zotero.byokTTS.custom.pcmSampleRate"/>
+			<html:input id="byok-custom-pcm" type="text" size="8"/>
 		</hbox>
 		<description class="byok-hint" data-l10n-id="byok-custom-pcm-hint"/>
 	</groupbox>

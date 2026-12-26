@@ -122,17 +122,6 @@
 }
 
 /* Provider profile rows: tick to enable, click to select for editing below */
-.byok-profile-row {
-	align-items: center;
-	gap: 8px;
-	padding: 3px 6px;
-	border-radius: 4px;
-}
-
-.byok-profile-row.byok-selected {
-	background: rgba(127, 127, 127, 0.18);
-}
-
 .byok-profile-card {
 	margin: 4px 0;
 	border: 1px solid rgba(127, 127, 127, 0.35);
@@ -140,24 +129,46 @@
 	overflow: hidden;
 }
 
-.byok-card-body {
-	padding: 6px 8px;
-	border-top: 1px solid rgba(127, 127, 127, 0.25);
-}
-
-.byok-profile-caret {
-	min-width: 1.2em;
-	font-weight: bold;
-}
-
-.byok-profile-row input {
-	flex: 1;
+.byok-profile-row {
+	display: grid;
+	grid-template-columns: 1.2em auto minmax(5em, 1fr) minmax(0, 18em) auto auto;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 8px;
+	border-radius: 4px;
 	min-width: 0;
 }
 
-.byok-profile-provider,
+.byok-profile-row.byok-selected {
+	background: rgba(127, 127, 127, 0.18);
+}
+
+.byok-profile-caret {
+	text-align: center;
+	font-weight: bold;
+}
+
+.byok-profile-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+	min-width: 0;
+}
+
+.byok-profile-provider {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+	justify-self: end;
+	opacity: 0.85;
+}
+
 .byok-profile-count {
-	min-width: 7em;
+	white-space: nowrap;
+	justify-self: end;
+	opacity: 0.85;
 }
 
 .byok-combo menulist {

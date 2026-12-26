@@ -13,6 +13,7 @@ byok-profile-delete =
     .label = Löschen
 byok-profile-voices = { $n } Stimmen
 byok-profile-editing = Wird bearbeitet: { name }
+byok-profile-name = Profilname
 
 byok-provider-heading = Anbieter
 byok-enabled =
@@ -21,6 +22,7 @@ byok-enabled-hint = Ihre Stimmen erscheinen in der Stimmenauswahl des Readers un
 byok-provider = Anbieter
 byok-provider-openai =
     .label = OpenAI-kompatibel (OpenAI, OpenRouter, Groq, Kokoro…)
+byok-provider-openai-short = OpenAI
 byok-provider-elevenlabs =
     .label = ElevenLabs
 byok-provider-speechify =

@@ -165,6 +165,39 @@ function basePrefs() {
 			'https://global.example/v1/chat/completions');
 	}
 
+	console.log('\nEach provider profile is a voice-menu group with a divider between them');
+	{
+		let state = { prefs: basePrefs() };
+		let profiles = ['pa', 'pb', 'pc', 'pd'].map((id, i) => ({
+			id, name: id.toUpperCase(), enabled: true, provider: 'openai',
+			voices: [{ id: 'v' + i, label: 'Voice ' + i, locales: ['en'] }]
+		}));
+		state.prefs['extensions.zotero.byokTTS.profiles'] = JSON.stringify(profiles);
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		let configs = T.buildCatalog().premium;
+		check('one config per enabled profile', configs.length, 4);
+		check('each config carries only its profile\'s voice',
+			configs.map(c => Object.keys(c.voices)),
+			[['byok:pa:v0'], ['byok:pb:v1'], ['byok:pc:v2'], ['byok:pd:v3']]);
+		let values = configs.map(c => c.creditsPerMinute);
+		check('all separator values are falsy so no credits UI appears',
+			values.every(v => !v), true);
+		check('adjacent groups use strictly different values',
+			values.every((v, i) => i === 0 || v !== values[i - 1]), true);
+
+		// Mirror Zotero's buildVoiceOptions: sort by creditsPerMinute ?? -1, divider on change.
+		let sorted = configs.slice().sort((a, b) =>
+			(a.creditsPerMinute ?? -1) - (b.creditsPerMinute ?? -1));
+		let dividers = 0;
+		for (let i = 1; i < sorted.length; i++) {
+			if (sorted[i].creditsPerMinute !== sorted[i - 1].creditsPerMinute) dividers++;
+		}
+		check('the native menu gets a divider between every adjacent provider',
+			dividers, 3);
+		check('sorting keeps the configured profile order', sorted.map(c => Object.keys(c.voices)[0]),
+			['byok:pa:v0', 'byok:pb:v1', 'byok:pc:v2', 'byok:pd:v3']);
+	}
+
 	console.log('\nLoad voices answers from the profile\'s own provider');
 	{
 		// the global provider is openai; the profile is cloudflare. Dispatching on the global
@@ -177,6 +210,91 @@ function basePrefs() {
 		check('the cloudflare catalogue is returned for a cloudflare profile',
 			voices.length > 0 && voices.every(v => v.id.startsWith('@cf/')), true);
 		check('no request left the process', state.sent, []);
+	}
+
+	console.log('\nOpenAI-compatible profiles use their own key, format and endpoint');
+	{
+		let state = { prefs: basePrefs(), last: null };
+		state.prefs['extensions.zotero.byokTTS.format'] = 'mp3';
+		state.prefs['extensions.zotero.byokTTS.profiles'] = JSON.stringify([
+			{ id: 'pa', name: 'OpenAI', enabled: true, provider: 'openai',
+			  apiKey: 'profile-key', baseUrl: 'https://tts.example/v1', model: 'tts-local',
+			  format: 'mp3', voices: [] }
+		]);
+		state.request = async (method, url, opts) => {
+			state.last = { url, headers: opts.headers, body: JSON.parse(opts.body) };
+			return { response: new Blob([MP3], { type: 'audio/mpeg' }) };
+		};
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		await T.synthesize('hi', { id: 'nova', profile: 'pa' }, 'en');
+		check('profile key is sent instead of the global key',
+			state.last.headers.Authorization, 'Bearer profile-key');
+		check('profile base URL and model are used',
+			[state.last.url, state.last.body.model],
+			['https://tts.example/v1/audio/speech', 'tts-local']);
+	}
+
+	console.log('\nCustom endpoint profiles keep their own request template');
+	{
+		let state = { prefs: basePrefs(), last: null };
+		state.prefs['extensions.zotero.byokTTS.custom.url'] = 'https://global.invalid/tts';
+		state.prefs['extensions.zotero.byokTTS.profiles'] = JSON.stringify([
+			{ id: 'pc', name: 'Custom', enabled: true, provider: 'custom',
+			  apiKey: 'custom-key', model: 'custom-model',
+			  custom: {
+			    method: 'POST',
+			    url: 'https://custom.example/tts?lang={{lang}}',
+			    headers: '{"Authorization":"Bearer {{key}}","X-Text":"{{text}}"}',
+			    body: '{"text":"{{text}}","voice":"{{voice}}","model":"{{model}}"}',
+			    audioPath: '', mimeType: 'audio/mpeg', pcmSampleRate: '0'
+			  },
+			  voices: [] }
+		]);
+		state.request = async (method, url, opts) => {
+			state.last = { url, headers: opts.headers, body: JSON.parse(opts.body) };
+			return { response: new Blob([MP3], { type: 'audio/mpeg' }) };
+		};
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		await T.synthesize('hello world', { id: 'v1', profile: 'pc' }, 'de');
+		check('profile custom URL wins over the global one', state.last.url,
+			'https://custom.example/tts?lang=de');
+		check('profile custom headers substitute the profile key',
+			state.last.headers.Authorization, 'Bearer custom-key');
+		check('{{text}} in headers is substituted', state.last.headers['X-Text'], 'hello world');
+		check('custom body uses the profile model', state.last.body.model, 'custom-model');
+	}
+
+	console.log('\nModel discovery falls back to provider base URLs');
+	{
+		let state = { prefs: basePrefs(), last: null };
+		state.request = async (method, url) => {
+			state.last = url;
+			return { response: { data: [{ id: 'tts-1' }] } };
+		};
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		let models = await T.fetchRemoteModels({ provider: 'openai', apiKey: 'k', baseUrl: '' });
+		check('empty profile base URL defaults to OpenAI', state.last,
+			'https://api.openai.com/v1/models');
+		check('speech models are filtered from the listing', models.map(m => m.id), ['tts-1']);
+
+		state.last = null;
+		state.prefs['extensions.zotero.byokTTS.profiles'] = '[]';
+		state.request = async (method, url) => {
+			state.last = url;
+			return { response: { data: [{ id: 'google/gemini-3.1-flash-tts-preview' }] } };
+		};
+		T = makeSandbox(state).Zotero.BYOKTTS;
+		await T.fetchRemoteModels({ provider: 'openrouter', apiKey: 'k', baseUrl: '' });
+		check('empty OpenRouter base URL defaults to OpenRouter', state.last,
+			'https://openrouter.ai/api/v1/models?output_modalities=speech');
+	}
+
+	console.log('\nDeleted profiles do not resurrect the migrated legacy list');
+	{
+		let state = { prefs: basePrefs() };
+		state.prefs['extensions.zotero.byokTTS.profilesMigrated'] = true;
+		let T = makeSandbox(state).Zotero.BYOKTTS;
+		check('no profiles after migration means no voices', T.getVoices(), []);
 	}
 
 	console.log(failures ? `\n${failures} of ${checks} checks failed` : `\n${checks}/${checks} checks passed`);

@@ -38,6 +38,7 @@
 					<menuitem value="azure" data-l10n-id="byok-provider-azure"/>
 					<menuitem value="google" data-l10n-id="byok-provider-google"/>
 					<menuitem value="xiaomi" data-l10n-id="byok-provider-xiaomi"/>
+					<menuitem value="cloudflare" data-l10n-id="byok-provider-cloudflare"/>
 					<menuitem value="custom" data-l10n-id="byok-provider-custom"/>
 				</menupopup>
 			</menulist>
@@ -50,6 +51,10 @@
 			<label data-l10n-id="byok-api-key" control="byok-apikey"/>
 			<html:input id="byok-apikey" type="password" class="byok-secret"
 				preference="extensions.zotero.byokTTS.apiKey"/>
+
+			<label data-l10n-id="byok-cf-account-id" class="byok-row-cfaccount" control="byok-cfaccount"/>
+			<html:input id="byok-cfaccount" type="text" class="byok-row-cfaccount"
+				preference="extensions.zotero.byokTTS.cfAccountId"/>
 
 			<html:span/>
 			<description class="byok-hint" data-l10n-id="byok-api-key-hint"/>

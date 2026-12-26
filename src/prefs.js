@@ -4,6 +4,7 @@ pref("extensions.zotero.byokTTS.enabled", false);
 pref("extensions.zotero.byokTTS.provider", "openai");
 pref("extensions.zotero.byokTTS.baseUrl", "https://api.openai.com/v1");
 pref("extensions.zotero.byokTTS.apiKey", "");
+pref("extensions.zotero.byokTTS.cfAccountId", "");
 pref("extensions.zotero.byokTTS.model", "gpt-4o-mini-tts");
 pref("extensions.zotero.byokTTS.format", "mp3");
 pref("extensions.zotero.byokTTS.pcmSampleRate", "24000");

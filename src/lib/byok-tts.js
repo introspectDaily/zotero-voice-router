@@ -29,6 +29,79 @@ Zotero.BYOKTTS = new function () {
 		{ id: 'Dean', label: 'Dean (EN·M)', locales: ['en'] }
 	];
 
+	// Cloudflare Workers AI text-to-speech: the models whose REST payload is known, and the
+	// speakers each documents. A voice id carries its model: "model|speaker". MeloTTS answers
+	// JSON around base64 WAV; the Aura models answer raw mp3 bytes. The free allowance is
+	// 10,000 Neurons a day, reset daily.
+	const CLOUDFLARE_VOICES = [
+		{ id: '@cf/myshell-ai/melotts|en', label: 'MeloTTS English', locales: ['en'] },
+		{ id: '@cf/myshell-ai/melotts|zh', label: 'MeloTTS Chinese', locales: ['zh'] },
+		{ id: '@cf/myshell-ai/melotts|ja', label: 'MeloTTS Japanese', locales: ['ja'] },
+		{ id: '@cf/myshell-ai/melotts|ko', label: 'MeloTTS Korean', locales: ['ko'] },
+		{ id: '@cf/deepgram/aura-2-en|amalthea', label: 'Aura-2 Amalthea (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|andromeda', label: 'Aura-2 Andromeda (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|apollo', label: 'Aura-2 Apollo (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|arcas', label: 'Aura-2 Arcas (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|aries', label: 'Aura-2 Aries (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|asteria', label: 'Aura-2 Asteria (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|athena', label: 'Aura-2 Athena (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|atlas', label: 'Aura-2 Atlas (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|aurora', label: 'Aura-2 Aurora (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|callista', label: 'Aura-2 Callista (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|cora', label: 'Aura-2 Cora (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|cordelia', label: 'Aura-2 Cordelia (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|delia', label: 'Aura-2 Delia (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|draco', label: 'Aura-2 Draco (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|electra', label: 'Aura-2 Electra (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|harmonia', label: 'Aura-2 Harmonia (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|helena', label: 'Aura-2 Helena (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|hera', label: 'Aura-2 Hera (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|hermes', label: 'Aura-2 Hermes (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|hyperion', label: 'Aura-2 Hyperion (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|iris', label: 'Aura-2 Iris (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|janus', label: 'Aura-2 Janus (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|juno', label: 'Aura-2 Juno (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|jupiter', label: 'Aura-2 Jupiter (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|luna', label: 'Aura-2 Luna (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|mars', label: 'Aura-2 Mars (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|minerva', label: 'Aura-2 Minerva (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|neptune', label: 'Aura-2 Neptune (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|odysseus', label: 'Aura-2 Odysseus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|ophelia', label: 'Aura-2 Ophelia (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|orion', label: 'Aura-2 Orion (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|orpheus', label: 'Aura-2 Orpheus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|pandora', label: 'Aura-2 Pandora (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|phoebe', label: 'Aura-2 Phoebe (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|pluto', label: 'Aura-2 Pluto (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|saturn', label: 'Aura-2 Saturn (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|thalia', label: 'Aura-2 Thalia (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|theia', label: 'Aura-2 Theia (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|vesta', label: 'Aura-2 Vesta (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-en|zeus', label: 'Aura-2 Zeus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-2-es|sirio', label: 'Aura-2 Sirio (male)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|nestor', label: 'Aura-2 Nestor (male)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|carina', label: 'Aura-2 Carina (female)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|celeste', label: 'Aura-2 Celeste (female)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|alvaro', label: 'Aura-2 Alvaro (male)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|diana', label: 'Aura-2 Diana (female)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|aquila', label: 'Aura-2 Aquila (male)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|selena', label: 'Aura-2 Selena (female)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|estrella', label: 'Aura-2 Estrella (female)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-2-es|javier', label: 'Aura-2 Javier (male)', locales: ['es'] },
+		{ id: '@cf/deepgram/aura-1|angus', label: 'Aura-1 Angus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|asteria', label: 'Aura-1 Asteria (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|arcas', label: 'Aura-1 Arcas (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|orion', label: 'Aura-1 Orion (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|orpheus', label: 'Aura-1 Orpheus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|athena', label: 'Aura-1 Athena (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|luna', label: 'Aura-1 Luna (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|zeus', label: 'Aura-1 Zeus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|perseus', label: 'Aura-1 Perseus (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|helios', label: 'Aura-1 Helios (male)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|hera', label: 'Aura-1 Hera (female)', locales: ['en'] },
+		{ id: '@cf/deepgram/aura-1|stella', label: 'Aura-1 Stella (female)', locales: ['en'] },
+	];
+
 	const SAMPLE_TEXT = {
 		de: 'Dies ist eine Beispielstimme für das Vorlesen von Texten.',
 		en: 'This is a sample of how this voice reads your documents.',
@@ -449,6 +522,8 @@ Zotero.BYOKTTS = new function () {
 				return this._google(text, voice);
 			case 'xiaomi':
 				return this._xiaomi(text, voice);
+			case 'cloudflare':
+				return this._cloudflare(text, voice);
 			case 'custom':
 				return this._custom(text, voice, locale);
 			case 'openai':
@@ -591,6 +666,51 @@ Zotero.BYOKTTS = new function () {
 		let data = this._dig(xhr.response, 'choices.0.message.audio.data');
 		if (!data) throw new Error('Xiaomi MiMo response contained no audio — is the Model a speech model?');
 		return this._blob([this._base64ToBytes(data)], 'audio/mpeg');
+	};
+
+	// Cloudflare Workers AI: POST /accounts/{account}/ai/run/{model}. Aura takes {text,
+	// speaker} and answers raw audio/mpeg bytes; MeloTTS takes {prompt, lang} and answers JSON
+	// with the audio as base64 WAV. Cloudflare answers 5xx intermittently, so a server error
+	// is retried once after a pause; a 4xx would answer the same again.
+	this._wait = function (ms) {
+		return new Promise(resolve => {
+			if (typeof setTimeout === 'function') setTimeout(resolve, ms);
+			else Zotero.Utilities.setTimeout(resolve, ms);
+		});
+	};
+
+	this._cloudflare = async function (text, voice) {
+		let id = String(voice.id);
+		let sep = id.indexOf('|');
+		if (sep < 0) throw new Error('Not a Cloudflare voice id: ' + id);
+		let model = id.slice(0, sep);
+		let speaker = id.slice(sep + 1);
+		let account = (this.getPref('cfAccountId') || '').trim();
+		if (!account) throw new Error('Cloudflare account ID is not configured');
+		let url = 'https://api.cloudflare.com/client/v4/accounts/'
+			+ encodeURIComponent(account) + '/ai/run/' + model;
+		let headers = {
+			'Content-Type': 'application/json',
+			Authorization: 'Bearer ' + (this.getPref('apiKey') || '')
+		};
+		let melotts = model === '@cf/myshell-ai/melotts';
+		let body = JSON.stringify(melotts ? { prompt: text, lang: speaker } : { text, speaker });
+		let xhr;
+		try {
+			xhr = await this._request('POST', url, headers, body, melotts ? 'json' : 'blob');
+		}
+		catch (e) {
+			if (!e || !(e.status >= 500)) throw e;
+			await this._wait(500);
+			xhr = await this._request('POST', url, headers, body, melotts ? 'json' : 'blob');
+		}
+		if (melotts) {
+			let data = this._dig(xhr.response, 'result.audio');
+			if (!data) throw new Error('Cloudflare MeloTTS response contained no audio');
+			return this._blob([this._base64ToBytes(data)], 'audio/wav');
+		}
+		if (!xhr.response || !xhr.response.size) throw new Error('Cloudflare response contained no audio');
+		return xhr.response;
 	};
 
 	this._custom = async function (text, voice, locale) {
@@ -797,6 +917,11 @@ Zotero.BYOKTTS = new function () {
 		if (provider === 'xiaomi') {
 			// MiMo publishes no voice-list endpoint; offer its documented built-in voices.
 			return XIAOMI_VOICES.map(v => ({ ...v }));
+		}
+
+		if (provider === 'cloudflare') {
+			// The speakers are constants of each model; Cloudflare publishes no per-model list.
+			return CLOUDFLARE_VOICES.map(v => ({ ...v }));
 		}
 
 		if (provider === 'openai') {

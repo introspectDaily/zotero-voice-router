@@ -141,6 +141,21 @@ The proxy delegates the Microsoft protocol (token, WebSocket flow) to `edge-tts`
 changes are fixed upstream rather than here. Keep it on localhost: it forwards text to
 Microsoft without authentication. It must be running whenever a voice behind it is played.
 
+### Cloudflare Workers AI
+
+| Field | Example |
+| --- | --- |
+| Account ID | your 32-character Cloudflare account id |
+| API token | a Workers AI token (the API key field) |
+| Voice IDs | whatever **Load voices** fetches, e.g. `@cf/deepgram/aura-2-en\|luna`, `@cf/myshell-ai/melotts\|zh` |
+
+The free plan carries 10,000 Neurons a day, reset daily: roughly nine hours of MeloTTS,
+7,000 characters of Aura-1 or 3,500 of Aura-2. A voice id carries its model before the `|`,
+because the payload differs per family: Aura models take `{text, speaker}` and answer raw
+mp3 bytes; MeloTTS takes `{prompt, lang}` (en, zh, ja, ko) and answers JSON around base64
+WAV. Cloudflare answers 5xx intermittently, so a server error is retried once; a 4xx —
+wrong token or wrong account id — is not.
+
 ### Custom endpoint
 
 For anything else. Placeholders `{{text}}`, `{{voice}}`, `{{model}}`, `{{lang}}` and `{{key}}` are

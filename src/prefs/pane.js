@@ -67,6 +67,7 @@ var Zotero_BYOK_TTS = {
 				{ id: 'Dean', label: 'Dean (EN·M)', locales: ['en'] }
 			]
 		},
+		cloudflare: { baseUrl: '', model: '', voices: [] },
 		custom: { baseUrl: '', model: '', voices: [] }
 	},
 
@@ -232,6 +233,7 @@ var Zotero_BYOK_TTS = {
 		speechify: ['simba-3.0', 'simba-3.2', 'simba-english', 'simba-multilingual'],
 		google: ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'],
 		xiaomi: ['mimo-v2.5-tts', 'mimo-v2.5-tts-voicedesign', 'mimo-v2.5-tts-voiceclone'],
+		cloudflare: [],
 		azure: [],
 		custom: []
 	},
@@ -939,10 +941,11 @@ var Zotero_BYOK_TTS = {
 		let showRow = (name, visible) => {
 			for (let elem of document.querySelectorAll('.' + name)) elem.hidden = !visible;
 		};
-		showRow('byok-row-baseurl', provider !== 'custom');
-		showRow('byok-row-model', provider !== 'azure');
+		showRow('byok-row-baseurl', provider !== 'custom' && provider !== 'cloudflare');
+		showRow('byok-row-model', provider !== 'azure' && provider !== 'cloudflare');
 		showRow('byok-row-format', openaiLike);
 		showRow('byok-row-pcm', openaiLike && isPCM);
+		showRow('byok-row-cfaccount', provider === 'cloudflare');
 		show('byok-pcm-hint', openaiLike && isPCM);
 		show('byok-custom-group', provider === 'custom');
 
@@ -953,11 +956,11 @@ var Zotero_BYOK_TTS = {
 		}
 		let loadButton = document.getElementById('byok-load-voices');
 		if (loadButton) {
-			loadButton.disabled = !['openai', 'openrouter', 'elevenlabs', 'speechify', 'xiaomi'].includes(provider);
+			loadButton.disabled = !['openai', 'openrouter', 'elevenlabs', 'speechify', 'xiaomi', 'cloudflare'].includes(provider);
 		}
 		let modelsButton = document.getElementById('byok-load-models');
 		if (modelsButton) {
-			modelsButton.disabled = ['azure', 'xiaomi', 'custom'].includes(provider);
+			modelsButton.disabled = ['azure', 'xiaomi', 'cloudflare', 'custom'].includes(provider);
 		}
 		this.resetModelList();
 		this.updateVoicesView();

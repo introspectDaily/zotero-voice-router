@@ -86,15 +86,20 @@ def background_sdf(u, v, scale):
 def main():
     n = SIZE * SS
     rows = []
-    for py in range(n):
+    # One output pixel per final-pixel cell; each cell is resolved by
+    # averaging an SS x SS grid of subpixel samples. Sample coordinates live
+    # in supersampled space (0..n), which is what the SDF helpers expect —
+    # the old code emitted an n x n image under a SIZE x SIZE header, and
+    # every PNG decoder rejected it (icon silently missing in Zotero).
+    for py in range(SIZE):
         row = bytearray()
-        for px in range(n):
+        for px in range(SIZE):
             # 4x4 supersample
-            r = g = b = a = 0
+            r = g = b = a = 0.0
             for sy in range(SS):
                 for sx in range(SS):
-                    u = px + (sx + 0.5) / SS
-                    v = py + (sy + 0.5) / SS
+                    u = px * SS + sx + 0.5
+                    v = py * SS + sy + 0.5
                     bg = background_sdf(u, v, SS)
                     if bg > 0.5:
                         continue
@@ -122,6 +127,9 @@ def main():
         rows.append(bytes(row))
 
     raw = b''.join(b'\x00' + row for row in rows)
+    if len(raw) != SIZE * (1 + SIZE * 4):
+        sys.exit(f'internal error: scanline data is {len(raw)} bytes, '
+                 f'expected {SIZE * (1 + SIZE * 4)} for a {SIZE}x{SIZE} image')
 
     def chunk(tag, data):
         c = struct.pack('>I', len(data)) + tag + data

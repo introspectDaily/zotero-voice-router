@@ -247,89 +247,78 @@ var Zotero_BYOK_TTS = {
 	renderProfiles() {
 		let box = document.getElementById('byok-profile-rows');
 		if (!box) return;
+		// Rebuilt from scratch on every render: cached card elements belong to a previous
+		// document instance once the pane is reopened, and updating those leaves the visible
+		// list empty
 		box.replaceChildren();
-		this._cards = this._cards || {};
-		let seen = {};
+		this._cards = {};
 		for (let p of Zotero.BYOKTTS.getProfiles()) {
-			seen[p.id] = true;
-			let refs = this._cards[p.id];
-			if (!refs) {
-				let card = document.createXULElement('vbox');
-				card.className = 'byok-profile-card';
-				let header = document.createXULElement('hbox');
-				header.className = 'byok-profile-row';
-				let caret = document.createXULElement('label');
-				caret.className = 'byok-profile-caret';
-				let cb = document.createXULElement('checkbox');
-				let name = document.createXULElement('textbox');
-				name.className = 'byok-profile-name';
-				let prov = document.createXULElement('label');
-				prov.className = 'byok-profile-provider';
-				let count = document.createXULElement('label');
-				count.className = 'byok-profile-count';
-				let del = document.createXULElement('button');
-				document.l10n.setAttributes(del, 'byok-profile-delete');
-				let body = document.createXULElement('vbox');
-				body.className = 'byok-card-body';
-				body.hidden = true;
-				header.append(caret, cb, name, prov, count, del);
-				card.append(header, body);
-				box.append(card);
-				refs = this._cards[p.id] = { card, header, body, caret, cb, name, prov, count, del };
+			let card = document.createXULElement('vbox');
+			card.className = 'byok-profile-card' + (p.id === this.expandedProfile ? ' byok-expanded' : '');
+			let header = document.createXULElement('hbox');
+			header.className = 'byok-profile-row' + (p.id === this.selectedProfile ? ' byok-selected' : '');
+			let caret = document.createXULElement('label');
+			caret.className = 'byok-profile-caret';
+			caret.textContent = p.id === this.expandedProfile ? '▾' : '▸';
+			let cb = document.createXULElement('checkbox');
+			cb.checked = p.enabled !== false;
+			let name = document.createXULElement('textbox');
+			name.className = 'byok-profile-name';
+			name.value = p.name || p.id;
+			let prov = document.createXULElement('label');
+			prov.className = 'byok-profile-provider';
+			try {
+				document.l10n.setAttributes(prov, this.PROVIDER_L10N[p.provider] || 'byok-provider-openai');
+			}
+			catch (e) {
+				prov.textContent = p.provider || 'openai';
+			}
+			let count = document.createXULElement('label');
+			count.className = 'byok-profile-count';
+			try {
+				document.l10n.setAttributes(count, 'byok-profile-voices', { n: (p.voices || []).length });
+			}
+			catch (e) {
+				count.textContent = String((p.voices || []).length);
+			}
+			let del = document.createXULElement('button');
+			document.l10n.setAttributes(del, 'byok-profile-delete');
+			let body = document.createXULElement('vbox');
+			body.className = 'byok-card-body';
+			body.hidden = p.id !== this.expandedProfile;
+			header.append(caret, cb, name, prov, count, del);
+			card.append(header, body);
+			box.append(card);
+			this._cards[p.id] = { card, header, body, caret, cb, name, prov, count, del };
 
-				caret.addEventListener('command', () => this.toggleProfile(p.id));
-				header.addEventListener('click', () => this.toggleProfile(p.id));
-				// the header toggles the card; its controls must not bubble into that
-				for (let el of [cb, name, del]) {
-					el.addEventListener('click', (ev) => ev.stopPropagation());
+			// the header toggles the card; its controls must not bubble into that
+			for (let el of [cb, name, del]) {
+				el.addEventListener('click', (ev) => ev.stopPropagation());
+			}
+			caret.addEventListener('command', () => this.toggleProfile(p.id));
+			header.addEventListener('click', () => this.toggleProfile(p.id));
+			cb.addEventListener('command', (ev) => {
+				ev.stopPropagation();
+				p.enabled = cb.checked;
+				this.saveProfile(p);
+			});
+			name.addEventListener('change', () => {
+				p.name = name.value;
+				this.saveProfile(p);
+				this.renderProfiles();
+			});
+			del.addEventListener('command', (ev) => {
+				ev.stopPropagation();
+				let list = Zotero.BYOKTTS.getProfiles().filter(x => x.id !== p.id);
+				Zotero.BYOKTTS.saveProfiles(list);
+				if (this.expandedProfile === p.id || this.selectedProfile === p.id) {
+					this.selectedProfile = list.length ? list[0].id : null;
+					this.expandedProfile = null;
 				}
-				cb.addEventListener('command', (ev) => {
-					ev.stopPropagation();
-					p.enabled = cb.checked;
-					this.saveProfile(p);
-				});
-				name.addEventListener('change', () => {
-					p.name = name.value;
-					this.saveProfile(p);
-					this.renderProfiles();
-				});
-				del.addEventListener('command', (ev) => {
-					ev.stopPropagation();
-					let list = Zotero.BYOKTTS.getProfiles().filter(x => x.id !== p.id);
-					Zotero.BYOKTTS.saveProfiles(list);
-					delete this._cards[p.id];
-					if (this.expandedProfile === p.id || this.selectedProfile === p.id) {
-						this.selectedProfile = list.length ? list[0].id : null;
-						this.expandedProfile = null;
-					}
-					this.renderProfiles();
-					this.loadFormFromProfile();
-					this.updateVoicesView();
-				});
-			}
-			refs.card.className = 'byok-profile-card' + (p.id === this.expandedProfile ? ' byok-expanded' : '');
-			refs.header.className = 'byok-profile-row' + (p.id === this.selectedProfile ? ' byok-selected' : '');
-			refs.caret.textContent = p.id === this.expandedProfile ? '▾' : '▸';
-			refs.cb.checked = p.enabled !== false;
-			refs.name.value = p.name || p.id;
-			try {
-				document.l10n.setAttributes(refs.prov, this.PROVIDER_L10N[p.provider] || 'byok-provider-openai');
-			}
-			catch (e) {
-				refs.prov.textContent = p.provider || 'openai';
-			}
-			try {
-				document.l10n.setAttributes(refs.count, 'byok-profile-voices', { n: (p.voices || []).length });
-			}
-			catch (e) {
-				refs.count.textContent = String((p.voices || []).length);
-			}
-		}
-		for (let id of Object.keys(this._cards)) {
-			if (!seen[id]) {
-				this._cards[id].card.remove();
-				delete this._cards[id];
-			}
+				this.renderProfiles();
+				this.loadFormFromProfile();
+				this.updateVoicesView();
+			});
 		}
 		this.placeDetail();
 	},

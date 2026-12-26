@@ -264,15 +264,18 @@ var Zotero_BYOK_TTS = {
 			cb.checked = p.enabled !== false;
 			let name = document.createXULElement('textbox');
 			name.className = 'byok-profile-name';
-			name.value = p.name || p.id;
+			// set as the attribute: an XUL textbox reads `value` when it is built, and a property
+			// assigned before it is attached can be lost (the row showed an empty name box)
+			name.setAttribute('value', p.name || p.id);
+			// The provider strings define `.label` only, but an XUL <label> displays its `value`,
+			// so the text is resolved and written as `value` (the row showed a blank provider)
 			let prov = document.createXULElement('label');
 			prov.className = 'byok-profile-provider';
-			try {
-				document.l10n.setAttributes(prov, this.PROVIDER_L10N[p.provider] || 'byok-provider-openai');
-			}
-			catch (e) {
-				prov.textContent = p.provider || 'openai';
-			}
+			prov.setAttribute('value', p.provider || 'openai');
+			let provId = this.PROVIDER_L10N[p.provider] || 'byok-provider-openai';
+			document.l10n.formatValue(provId)
+				.then(text => { if (text) prov.setAttribute('value', text); })
+				.catch(() => {});
 			let count = document.createXULElement('label');
 			count.className = 'byok-profile-count';
 			try {

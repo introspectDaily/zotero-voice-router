@@ -262,19 +262,24 @@ var Zotero_BYOK_TTS = {
 			caret.textContent = p.id === this.expandedProfile ? '▾' : '▸';
 			let cb = document.createXULElement('checkbox');
 			cb.checked = p.enabled !== false;
-			let name = document.createXULElement('textbox');
+			// an HTML input, like every other field in this pane: the XUL textbox rendered blank here
+			let name = document.createElementNS('http://www.w3.org/1999/xhtml', 'input');
+			name.type = 'text';
 			name.className = 'byok-profile-name';
-			// set as the attribute: an XUL textbox reads `value` when it is built, and a property
-			// assigned before it is attached can be lost (the row showed an empty name box)
-			name.setAttribute('value', p.name || p.id);
+			name.value = p.name || p.id;
 			// The provider strings define `.label` only, but an XUL <label> displays its `value`,
 			// so the text is resolved and written as `value` (the row showed a blank provider)
 			let prov = document.createXULElement('label');
 			prov.className = 'byok-profile-provider';
 			prov.setAttribute('value', p.provider || 'openai');
 			let provId = this.PROVIDER_L10N[p.provider] || 'byok-provider-openai';
-			document.l10n.formatValue(provId)
-				.then(text => { if (text) prov.setAttribute('value', text); })
+			// formatValue() returns nothing for a message that defines only attributes; the text
+			// lives in its `label` attribute
+			document.l10n.formatMessages([{ id: provId }])
+				.then(([msg]) => {
+					let text = msg?.attributes?.find(a => a.name === 'label')?.value || msg?.value;
+					if (text) prov.setAttribute('value', text);
+				})
 				.catch(() => {});
 			let count = document.createXULElement('label');
 			count.className = 'byok-profile-count';

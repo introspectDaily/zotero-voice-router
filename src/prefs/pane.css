@@ -150,7 +150,7 @@
 	font-weight: bold;
 }
 
-.byok-profile-row textbox {
+.byok-profile-row input {
 	flex: 1;
 	min-width: 0;
 }

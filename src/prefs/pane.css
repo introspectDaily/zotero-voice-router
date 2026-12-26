@@ -133,6 +133,23 @@
 	background: rgba(127, 127, 127, 0.18);
 }
 
+.byok-profile-card {
+	margin: 4px 0;
+	border: 1px solid rgba(127, 127, 127, 0.35);
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+.byok-card-body {
+	padding: 6px 8px;
+	border-top: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+.byok-profile-caret {
+	min-width: 1.2em;
+	font-weight: bold;
+}
+
 .byok-profile-row textbox {
 	flex: 1;
 	min-width: 0;

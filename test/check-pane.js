@@ -41,6 +41,8 @@ function loadPane({ prefs, controls }) {
 			dispatchEvent(e) { this._events.push(e.type); return true; },
 			setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; },
 			append() {},
+			appendChild(child) { this.children.push(child); return child; },
+			remove() {},
 			replaceChildren() {},
 			removeAttribute() {},
 			querySelector() { return null; },

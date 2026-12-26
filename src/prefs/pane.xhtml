@@ -19,24 +19,24 @@
 	<groupbox class="main-section" id="byok-profiles-group">
 		<label><html:h2 data-l10n-id="byok-profiles-heading"/></label>
 		<description class="byok-hint" data-l10n-id="byok-profiles-hint"/>
+		<checkbox id="byok-enabled" data-l10n-id="byok-enabled"
+			preference="extensions.zotero.byokTTS.enabled"/>
+		<description class="byok-hint" data-l10n-id="byok-enabled-hint"/>
 		<vbox id="byok-profile-rows"/>
+		<vbox id="byok-profile-detail-slot"/>
 		<hbox>
 			<button id="byok-profile-add" data-l10n-id="byok-profile-add"
 				oncommand="Zotero.BYOKTTS.pane.addProfile()"/>
 		</hbox>
 	</groupbox>
 
-	<groupbox class="main-section">
+	<groupbox class="main-section" id="byok-provider-group">
 		<label><html:h2 data-l10n-id="byok-provider-heading"/></label>
 
-		<checkbox id="byok-enabled" data-l10n-id="byok-enabled"
-			preference="extensions.zotero.byokTTS.enabled"/>
-		<description class="byok-hint" data-l10n-id="byok-enabled-hint"/>
-
-		<separator class="thin"/>
-
 		<!-- One grid so every control starts on the same line, whatever its label's width -->
-		<html:div class="byok-fields">
+		<vbox id="byok-connection-fields">
+			<description id="byok-profile-editing" class="byok-hint" hidden="true"/>
+			<html:div class="byok-fields">
 			<label data-l10n-id="byok-provider" control="byok-provider"/>
 			<menulist id="byok-provider" native="true">
 				<menupopup>
@@ -91,7 +91,8 @@
 			<html:input id="byok-pcm-rate" type="text" size="8" class="byok-row-pcm"
 				preference="extensions.zotero.byokTTS.pcmSampleRate"/>
 		</html:div>
-		<description id="byok-pcm-hint" class="byok-hint" data-l10n-id="byok-pcm-hint"/>
+			<description id="byok-pcm-hint" class="byok-hint" data-l10n-id="byok-pcm-hint"/>
+		</vbox>
 	</groupbox>
 
 	<groupbox id="byok-custom-group">
@@ -148,7 +149,7 @@
 		<description class="byok-hint" data-l10n-id="byok-custom-pcm-hint"/>
 	</groupbox>
 
-	<groupbox>
+	<groupbox id="byok-voices-group">
 		<label><html:h2 data-l10n-id="byok-voices-heading"/></label>
 		<description class="byok-hint" data-l10n-id="byok-voices-hint"/>
 

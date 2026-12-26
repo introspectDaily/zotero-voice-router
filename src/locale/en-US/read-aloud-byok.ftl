@@ -12,6 +12,7 @@ byok-profile-add =
 byok-profile-delete =
     .label = Delete
 byok-profile-voices = { $n } voices
+byok-profile-editing = Editing: { name }
 
 byok-provider-heading = Provider
 byok-enabled =

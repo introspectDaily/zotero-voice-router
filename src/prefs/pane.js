@@ -179,6 +179,7 @@ var Zotero_BYOK_TTS = {
 		this.bindProfileFields();
 		this.bindVoicesTextarea();
 		this.renderProfiles();
+		if (profiles.length) this.expandProfile(profiles[0].id);
 		this.loadFormFromProfile();
 	},
 
@@ -247,59 +248,145 @@ var Zotero_BYOK_TTS = {
 		let box = document.getElementById('byok-profile-rows');
 		if (!box) return;
 		box.replaceChildren();
+		this._cards = this._cards || {};
+		let seen = {};
 		for (let p of Zotero.BYOKTTS.getProfiles()) {
-			let row = document.createXULElement('hbox');
-			row.className = 'byok-profile-row' + (p.id === this.selectedProfile ? ' byok-selected' : '');
-			let cb = document.createXULElement('checkbox');
-			cb.checked = p.enabled !== false;
-			cb.addEventListener('command', (ev) => {
-				ev.stopPropagation();
-				p.enabled = cb.checked;
-				this.saveProfile(p);
-			});
-			let name = document.createXULElement('textbox');
-			name.className = 'byok-profile-name';
-			name.value = p.name || p.id;
-			name.addEventListener('change', () => {
-				p.name = name.value;
-				this.saveProfile(p);
-			});
-			let prov = document.createXULElement('label');
-			prov.className = 'byok-profile-provider';
-			prov.textContent = this.PROVIDER_L10N[p.provider]
-				? p.provider : p.provider || 'openai';
-			document.l10n.setAttributes(prov, this.PROVIDER_L10N[p.provider] || 'byok-provider-openai');
-			let count = document.createXULElement('label');
-			count.className = 'byok-profile-count';
+			seen[p.id] = true;
+			let refs = this._cards[p.id];
+			if (!refs) {
+				let card = document.createXULElement('vbox');
+				card.className = 'byok-profile-card';
+				let header = document.createXULElement('hbox');
+				header.className = 'byok-profile-row';
+				let caret = document.createXULElement('label');
+				caret.className = 'byok-profile-caret';
+				let cb = document.createXULElement('checkbox');
+				let name = document.createXULElement('textbox');
+				name.className = 'byok-profile-name';
+				let prov = document.createXULElement('label');
+				prov.className = 'byok-profile-provider';
+				let count = document.createXULElement('label');
+				count.className = 'byok-profile-count';
+				let del = document.createXULElement('button');
+				document.l10n.setAttributes(del, 'byok-profile-delete');
+				let body = document.createXULElement('vbox');
+				body.className = 'byok-card-body';
+				body.hidden = true;
+				header.append(caret, cb, name, prov, count, del);
+				card.append(header, body);
+				box.append(card);
+				refs = this._cards[p.id] = { card, header, body, caret, cb, name, prov, count, del };
+
+				caret.addEventListener('command', () => this.toggleProfile(p.id));
+				header.addEventListener('click', () => this.toggleProfile(p.id));
+				// the header toggles the card; its controls must not bubble into that
+				for (let el of [cb, name, del]) {
+					el.addEventListener('click', (ev) => ev.stopPropagation());
+				}
+				cb.addEventListener('command', (ev) => {
+					ev.stopPropagation();
+					p.enabled = cb.checked;
+					this.saveProfile(p);
+				});
+				name.addEventListener('change', () => {
+					p.name = name.value;
+					this.saveProfile(p);
+					this.renderProfiles();
+				});
+				del.addEventListener('command', (ev) => {
+					ev.stopPropagation();
+					let list = Zotero.BYOKTTS.getProfiles().filter(x => x.id !== p.id);
+					Zotero.BYOKTTS.saveProfiles(list);
+					delete this._cards[p.id];
+					if (this.expandedProfile === p.id || this.selectedProfile === p.id) {
+						this.selectedProfile = list.length ? list[0].id : null;
+						this.expandedProfile = null;
+					}
+					this.renderProfiles();
+					this.loadFormFromProfile();
+					this.updateVoicesView();
+				});
+			}
+			refs.card.className = 'byok-profile-card' + (p.id === this.expandedProfile ? ' byok-expanded' : '');
+			refs.header.className = 'byok-profile-row' + (p.id === this.selectedProfile ? ' byok-selected' : '');
+			refs.caret.textContent = p.id === this.expandedProfile ? '▾' : '▸';
+			refs.cb.checked = p.enabled !== false;
+			refs.name.value = p.name || p.id;
 			try {
-				document.l10n.setAttributes(count, 'byok-profile-voices', { n: (p.voices || []).length });
+				document.l10n.setAttributes(refs.prov, this.PROVIDER_L10N[p.provider] || 'byok-provider-openai');
 			}
 			catch (e) {
-				count.textContent = String((p.voices || []).length);
+				refs.prov.textContent = p.provider || 'openai';
 			}
-			let del = document.createXULElement('button');
-			document.l10n.setAttributes(del, 'byok-profile-delete');
-			del.addEventListener('command', (ev) => {
-				ev.stopPropagation();
-				let list = Zotero.BYOKTTS.getProfiles().filter(x => x.id !== p.id);
-				Zotero.BYOKTTS.saveProfiles(list);
-				if (this.selectedProfile === p.id) {
-					this.selectedProfile = list.length ? list[0].id : null;
-				}
-				this.renderProfiles();
-				this.loadFormFromProfile();
-				this.updateVoicesView();
-			});
-			row.addEventListener('click', () => {
-				if (this.selectedProfile === p.id) return;
-				this.selectedProfile = p.id;
-				this.renderProfiles();
-				this.loadFormFromProfile();
-				this.updateVoicesView();
-			});
-			row.append(cb, name, prov, count, del);
-			box.append(row);
+			try {
+				document.l10n.setAttributes(refs.count, 'byok-profile-voices', { n: (p.voices || []).length });
+			}
+			catch (e) {
+				refs.count.textContent = String((p.voices || []).length);
+			}
 		}
+		for (let id of Object.keys(this._cards)) {
+			if (!seen[id]) {
+				this._cards[id].card.remove();
+				delete this._cards[id];
+			}
+		}
+		this.placeDetail();
+	},
+
+	/**
+	 * The connection fields, the custom-endpoint group and the voice editor are single
+	 * instances; they live inside the expanded card's body, or back in their slot while every
+	 * card is collapsed. Moving one element is cheaper than rebuilding bindings per profile.
+	 */
+	_detailParts() {
+		return ['byok-connection-fields', 'byok-custom-group', 'byok-voices-group']
+			.map(id => document.getElementById(id))
+			.filter(Boolean);
+	},
+
+	placeDetail() {
+		let parts = this._detailParts();
+		let expanded = this.expandedProfile && this._cards[this.expandedProfile];
+		let slot = document.getElementById('byok-profile-detail-slot');
+		for (let part of parts) {
+			if (expanded) expanded.body.appendChild(part);
+			else if (slot) slot.appendChild(part);
+		}
+		if (expanded) expanded.body.hidden = false;
+		let editing = document.getElementById('byok-profile-editing');
+		let profile = expanded ? Zotero.BYOKTTS.getProfile(this.expandedProfile) : null;
+		if (editing) {
+			editing.hidden = !profile;
+			if (profile) {
+				try {
+					document.l10n.setAttributes(editing, 'byok-profile-editing', { name: profile.name || profile.id });
+				}
+				catch (e) {
+					editing.textContent = 'Editing: ' + (profile.name || profile.id);
+				}
+			}
+		}
+		let providerGroup = document.getElementById('byok-provider-group');
+		if (providerGroup) providerGroup.hidden = !!expanded;
+	},
+
+	toggleProfile(id) {
+		if (this.expandedProfile === id) {
+			this.expandedProfile = null;
+			this.renderProfiles();
+		}
+		else {
+			this.expandProfile(id);
+		}
+	},
+
+	expandProfile(id) {
+		this.expandedProfile = id;
+		this.selectedProfile = id;
+		this.renderProfiles();
+		this.loadFormFromProfile();
+		this.updateVisibility();
 	},
 
 	addProfile() {
@@ -318,9 +405,7 @@ var Zotero_BYOK_TTS = {
 		list.push(p);
 		Zotero.BYOKTTS.saveProfiles(list);
 		this.selectedProfile = p.id;
-		this.renderProfiles();
-		this.loadFormFromProfile();
-		this.updateVoicesView();
+		this.expandProfile(p.id);
 	},
 
 	// Messages land in a readonly textarea rather than a <description> so they can be selected

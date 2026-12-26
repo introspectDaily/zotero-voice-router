@@ -1,4 +1,4 @@
-# <img src="src/icon.png" width="28" align="top" alt=""> Voice Router
+# <img src="src/icon.png" width="28" align="top" alt=""> Zotero Voice Router
 
 Route Zotero's built-in **Read Aloud** through the text-to-speech providers you choose —
 instead of spending Zotero's metered Standard/Premium minutes or falling back to the local
@@ -55,7 +55,7 @@ Zotero: **Tools → Plugins → ⚙ → Install Plugin From File…**, then rest
 
 ## Configuration
 
-**Edit → Settings → Voice Router**: pick the provider, paste the key, **Load voices**, then
+**Edit → Settings → Zotero Voice Router**: pick the provider, paste the key, **Load voices**, then
 speak a test phrase before trusting it in the reader.
 
 ## Licence

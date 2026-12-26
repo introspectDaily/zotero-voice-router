@@ -1,4 +1,4 @@
-/* Voice Router — preferences pane */
+/* Zotero Voice Router — preferences pane */
 
 // Zotero loads plugin pane scripts into a Cu.Sandbox whose prototype is the window, so a
 // top-level `var` here is NOT visible to inline oncommand/onload handlers — those are compiled
@@ -348,7 +348,7 @@ var Zotero_BYOK_TTS = {
 	promptTestText() {
 		let current = this.getPref('test.text') || '';
 		let result = { value: current };
-		let title = 'Voice Router';
+		let title = 'Zotero Voice Router';
 		let prompts = typeof Services !== "undefined" && Services.prompt;
 		if (!prompts) return;
 		let ok = prompts.prompt(window, title,

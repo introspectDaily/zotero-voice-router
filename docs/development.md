@@ -2,7 +2,7 @@
 
 Repository layout, building, localisation, tests, releasing, and how the screenshots are made.
 
-[← Voice Router](../README.md)
+[← Zotero Voice Router](../README.md)
 
 ## How it works
 
@@ -40,7 +40,7 @@ media/          screenshots and recordings
 target/         build output, gitignored
 ```
 
-`build.ps1` stages `src/` and writes `target/voice-router.xpi`. It adds ZIP entries one at a
+`build.ps1` stages `src/` and writes `target/zotero-voice-router.xpi`. It adds ZIP entries one at a
 time rather than using `CreateFromDirectory`, which on Windows writes subdirectory entries with a
 backslash — not a valid ZIP path separator, and Zotero rejects such a package with a generic "may
 be incompatible" message. The script fails the build if a backslash or a missing root

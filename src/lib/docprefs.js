@@ -1,5 +1,5 @@
 /*
-	Voice Router — per-document settings.
+	Zotero Voice Router — per-document settings.
 
 	Everything about *who does the speaking* — provider, key, model, the voice catalogue — is an
 	account-level choice and stays global. Everything about *how this document is read* is not: a

@@ -1,5 +1,5 @@
 /*
-	Voice Router — skip rules.
+	Zotero Voice Router — skip rules.
 
 	Zotero hands us each segment as { text, position: { pageIndex, rects }, granularity, … }
 	before it is sent for synthesis. Two kinds of rule act on that:

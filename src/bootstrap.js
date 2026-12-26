@@ -1,4 +1,4 @@
-/* Voice Router — bootstrap */
+/* Zotero Voice Router — bootstrap */
 
 var BYOK;
 
@@ -18,7 +18,7 @@ async function startup({ id, version, rootURI }) {
 	await BYOK.init({ id, version, rootURI });
 	// Log.session() only writes when logging is switched on
 	BYOK.Log?.write('prepare', { note: 'plugin started', plugin: version });
-	Zotero.debug('Voice Router ' + version + ' started');
+	Zotero.debug('Zotero Voice Router ' + version + ' started');
 }
 
 function shutdown() {
@@ -27,5 +27,5 @@ function shutdown() {
 		BYOK = undefined;
 	}
 	delete Zotero.BYOKTTS;
-	Zotero.debug('Voice Router shut down');
+	Zotero.debug('Zotero Voice Router shut down');
 }

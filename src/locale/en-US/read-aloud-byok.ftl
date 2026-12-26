@@ -1,4 +1,4 @@
-# Voice Router — preferences pane
+# Zotero Voice Router — preferences pane
 
 byok-test-now =
     .label = Speak a test phrase
@@ -165,7 +165,7 @@ byok-copy-message =
 byok-copied = Copied
 
 byok-about-heading = About
-byok-about-license = Voice Router — MIT licensed. Independent fork of Read Aloud BYOK by GeneralPawz.
+byok-about-license = Zotero Voice Router — MIT licensed. Independent fork of Read Aloud BYOK by GeneralPawz.
 byok-version-line = Plugin { $plugin } · Zotero { $zotero }
 byok-channel-line = Update channel: { $channel }
 byok-channel-switch =

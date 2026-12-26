@@ -1,15 +1,15 @@
 {
 	"manifest_version": 2,
-	"name": "Voice Router",
+	"name": "Zotero Voice Router",
 	"version": "1.0.0",
 	"description": "Route Zotero's built-in Read Aloud through your own TTS providers: OpenAI-compatible, ElevenLabs, Speechify, Azure, Gemini, Xiaomi MiMo, Cloudflare Workers AI, or a custom endpoint.",
-	"homepage_url": "https://github.com/introspectDaily/voice-router",
+	"homepage_url": "https://github.com/introspectDaily/zotero-voice-router",
 	"icons": {
 		"96": "icon.png"
 	},
 	"applications": {
 		"zotero": {
-			"id": "voice-router@local",
+			"id": "zotero-voice-router@local",
 			"strict_min_version": "7.999",
 			"strict_max_version": "10.999.999"
 		}

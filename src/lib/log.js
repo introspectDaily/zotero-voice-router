@@ -1,5 +1,5 @@
 /*
-	Voice Router — diagnostic log.
+	Zotero Voice Router — diagnostic log.
 
 	Appends one JSON object per line to byok-tts/byok-tts.jsonl under the Zotero data directory —
 	a folder of its own, because a stray file in the profile root is neither findable when you

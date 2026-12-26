@@ -1,4 +1,4 @@
-# Read Aloud BYOK — Einstellungen
+# Voice Router — Einstellungen
 
 byok-test-now =
     .label = Testsatz vorlesen
@@ -165,7 +165,7 @@ byok-copy-message =
 byok-copied = Kopiert
 
 byok-about-heading = Über
-byok-about-license = Read Aloud BYOK — MIT-Lizenz. github.com/GeneralPawz/zotero-tts-byok
+byok-about-license = Voice Router — MIT licensed. Independent fork of Read Aloud BYOK by GeneralPawz.
 byok-version-line = Plugin { $plugin } · Zotero { $zotero }
 byok-channel-line = Update-Kanal: { $channel }
 byok-channel-switch =

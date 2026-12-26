@@ -1,4 +1,4 @@
-/* Read Aloud BYOK — bootstrap */
+/* Voice Router — bootstrap */
 
 var BYOK;
 
@@ -18,7 +18,7 @@ async function startup({ id, version, rootURI }) {
 	await BYOK.init({ id, version, rootURI });
 	// Log.session() only writes when logging is switched on
 	BYOK.Log?.write('prepare', { note: 'plugin started', plugin: version });
-	Zotero.debug('Read Aloud BYOK ' + version + ' started');
+	Zotero.debug('Voice Router ' + version + ' started');
 }
 
 function shutdown() {
@@ -27,5 +27,5 @@ function shutdown() {
 		BYOK = undefined;
 	}
 	delete Zotero.BYOKTTS;
-	Zotero.debug('Read Aloud BYOK shut down');
+	Zotero.debug('Voice Router shut down');
 }

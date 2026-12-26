@@ -2,7 +2,7 @@
 
 Repository layout, building, localisation, tests, releasing, and how the screenshots are made.
 
-[← Read Aloud BYOK](../README.md)
+[← Voice Router](../README.md)
 
 ## How it works
 
@@ -40,7 +40,7 @@ media/          screenshots and recordings
 target/         build output, gitignored
 ```
 
-`build.ps1` stages `src/` and writes `target/read-aloud-byok.xpi`. It adds ZIP entries one at a
+`build.ps1` stages `src/` and writes `target/voice-router.xpi`. It adds ZIP entries one at a
 time rather than using `CreateFromDirectory`, which on Windows writes subdirectory entries with a
 backslash — not a valid ZIP path separator, and Zotero rejects such a package with a generic "may
 be incompatible" message. The script fails the build if a backslash or a missing root
@@ -93,8 +93,8 @@ The images in this README are rendered from the pane's own sources rather than c
 running Zotero, using [zotero-plugin-ui-sim](https://github.com/GeneralPawz/zotero-plugin-ui-sim):
 
 ```
-node scripts/sync-plugin.mjs read-aloud-byok D:/projects/zotero-tts-byok
-node scripts/capture.mjs read-aloud-byok --out D:/projects/zotero-tts-byok/media
+node scripts/sync-plugin.mjs read-aloud-byok this repo
+node scripts/capture.mjs read-aloud-byok --out this repo/media
 ```
 
 It reads this plugin's real `pane.xhtml`, `pane.css` and `.ftl`, so a layout change shows up in

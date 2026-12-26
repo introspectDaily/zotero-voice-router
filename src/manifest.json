@@ -1,16 +1,15 @@
 {
 	"manifest_version": 2,
-	"name": "Read Aloud BYOK",
-	"version": "1.16.0.1",
-	"description": "Route Zotero's built-in Read Aloud through your own text-to-speech API key (OpenAI-compatible, ElevenLabs, Azure, Gemini, or any custom endpoint).",
-	"homepage_url": "https://github.com/GeneralPawz/zotero-tts-byok",
+	"name": "Voice Router",
+	"version": "1.0.0",
+	"description": "Route Zotero's built-in Read Aloud through your own TTS providers: OpenAI-compatible, ElevenLabs, Speechify, Azure, Gemini, Xiaomi MiMo, Cloudflare Workers AI, or a custom endpoint.",
+	"homepage_url": "https://github.com/introspectDaily/voice-router",
 	"icons": {
 		"96": "icon.png"
 	},
 	"applications": {
 		"zotero": {
-			"id": "byok-tts@local",
-			"update_url": "https://raw.githubusercontent.com/GeneralPawz/zotero-tts-byok/main/update.json",
+			"id": "voice-router@local",
 			"strict_min_version": "7.999",
 			"strict_max_version": "10.999.999"
 		}

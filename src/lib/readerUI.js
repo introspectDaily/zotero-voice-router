@@ -1,5 +1,5 @@
 /*
-	Read Aloud BYOK — the reading panel in the reader toolbar.
+	Voice Router — the reading panel in the reader toolbar.
 
 	Zotero's Read Aloud popup is a React component with no plugin hook, and the live playback
 	controller is created inside it — so it cannot be replaced without reimplementing playback,
@@ -14,7 +14,7 @@
 */
 
 Zotero.BYOKTTS.ReaderUI = new function () {
-	const PLUGIN_ID = 'byok-tts@local';
+	const PLUGIN_ID = 'voice-router@local';
 	const BUTTON_ID = 'byok-doc-button';
 	const PANEL_ID = 'byok-doc-panel';
 

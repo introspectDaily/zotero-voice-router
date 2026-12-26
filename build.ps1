@@ -1,4 +1,4 @@
-# Packages src/ as target/read-aloud-byok.xpi
+# Packages src/ as target/voice-router.xpi
 #
 # Entries are added one at a time rather than with ZipFile::CreateFromDirectory, which on
 # Windows writes subdirectory entries with a backslash. A backslash is not a valid ZIP path
@@ -48,7 +48,7 @@ if ($Channel -eq 'dev') {
 }
 
 New-Item -ItemType Directory -Force $TargetDir | Out-Null
-$outFile = Join-Path $TargetDir 'read-aloud-byok.xpi'
+$outFile = Join-Path $TargetDir 'voice-router.xpi'
 if (Test-Path $outFile) { Remove-Item $outFile -Force }
 
 $root = (Resolve-Path $Source).Path.TrimEnd('\')

@@ -1,5 +1,5 @@
 /*
-	Read Aloud BYOK — routes Zotero's built-in Read Aloud through a user-supplied TTS API.
+	Voice Router — routes Zotero's built-in Read Aloud through a user-supplied TTS API.
 
 	Zotero's reader asks the parent process for voices and audio through
 	Zotero.Sync.APIClient.prototype.getReadAloudVoices/getReadAloudAudio. We wrap those two
@@ -1183,11 +1183,11 @@ Zotero.BYOKTTS = new function () {
 		this.Log?.session('startup');
 
 		await Zotero.PreferencePanes.register({
-			pluginID: 'byok-tts@local',
+			pluginID: 'voice-router@local',
 			src: rootURI + 'prefs/pane.xhtml',
 			scripts: [rootURI + 'prefs/pane.js'],
 			stylesheets: [rootURI + 'prefs/pane.css'],
-			label: 'Read Aloud BYOK'
+			label: 'Voice Router'
 		});
 
 		if (this.ReaderUI) this.ReaderUI.init();

@@ -1,5 +1,5 @@
 /*
-	Read Aloud BYOK — casting untagged documents.
+	Voice Router — casting untagged documents.
 
 	Speaker tags give each character a voice, but you cannot tag a standard you did not write.
 	This hands a document two or more voices anyway, rotating them over a chosen unit: every

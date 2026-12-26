@@ -113,6 +113,14 @@
 	align-items: center;
 }
 
+/* An author display rule outranks the UA's [hidden] { display: none }, so
+   hiding a combo div with the hidden attribute did nothing — the model row
+   stayed visible for providers that have no model (azure, cloudflare,
+   custom). Re-state it here, where it can win. */
+.byok-combo[hidden] {
+	display: none;
+}
+
 .byok-combo menulist {
 	flex: 1;
 	min-width: 0;

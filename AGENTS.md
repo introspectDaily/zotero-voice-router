@@ -29,7 +29,8 @@
   强制补回 update_url（指向本仓库 main/update.json，文件可以不存在，只影响更新轮询）、
   拒绝非数字版本号
 - 打包后跑完 test/ 下全部套件再交付
-- 交付方式：scp 到用户 Mac 的 `/Users/doit/Downloads/APP/插件/`；提醒用户**先卸载旧插件**
+- 交付方式：scp 到用户 Mac 的 `/Users/doit/Downloads/APP/插件/`；**不要往用户 Mac 的
+  /tmp 放任何文件**（用户明确不喜欢）；提醒用户**先卸载旧插件**
   （`byok-tts@local` / `voice-router@local`）再装新包，否则两个插件重复包裹 Read Aloud 方法
 
 ## 凭证与远程机器边界
